@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Chips, ErrorText, Field } from '@/components/ui';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandMark, Button, ErrorText, Field, Segmented } from '@/components/ui';
+import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 
@@ -12,6 +12,7 @@ type Mode = 'sign-in' | 'sign-up';
 
 export default function SignIn() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>('sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,80 +47,137 @@ export default function SignIn() {
   const canSubmit = email.includes('@') && password.length >= 6;
 
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: theme.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-        <View style={styles.form}>
-          <ThemedText type="subtitle">CleanOps</ThemedText>
-          <ThemedText themeColor="textSecondary">Jobs, schedules and checklists for your cleaning team.</ThemedText>
-
-          <Chips
-            options={[
-              { value: 'sign-in', label: 'Sign in' },
-              { value: 'sign-up', label: 'Create account' },
-            ]}
-            value={mode}
-            onChange={(m) => {
-              setMode(m);
-              setError(null);
-              setNotice(null);
-            }}
-          />
-
-          {mode === 'sign-up' && (
-            <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" />
-          )}
-          <Field
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-          />
-          <Field
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-            textContentType={mode === 'sign-in' ? 'password' : 'newPassword'}
-            hint={mode === 'sign-up' ? 'At least 6 characters.' : undefined}
-            onSubmitEditing={canSubmit ? submit : undefined}
-          />
-
-          <ErrorText>{error}</ErrorText>
-          {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
-
-          <Button
-            title={mode === 'sign-in' ? 'Sign in' : 'Create account'}
-            onPress={submit}
-            busy={busy}
-            disabled={!canSubmit}
-          />
-
-          {mode === 'sign-up' && (
-            <ThemedText type="small" themeColor="textSecondary">
-              Existing clients: use the email your cleaning company has on file and you&apos;ll see your bookings
-              right away. New customers: sign up and request a cleaning or quote. Cleaners: the owner will give you
-              access after you sign up.
-            </ThemedText>
-          )}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={[styles.flex, { backgroundColor: theme.background }]}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={[styles.hero, { backgroundColor: Brand.navy, paddingTop: insets.top + Spacing.five }]}>
+          <View style={[styles.bubble, styles.bubbleA]} />
+          <View style={[styles.bubble, styles.bubbleB]} />
+          <View style={styles.brandRow}>
+            <BrandMark size={56} />
+            <View>
+              <Text style={styles.brandName}>{Brand.name}</Text>
+              <Text style={styles.brandTag}>{Brand.tagline.toUpperCase()}</Text>
+            </View>
+          </View>
+          <Text style={styles.heroTitle}>
+            {mode === 'sign-in' ? 'Welcome back' : 'Create your account'}
+          </Text>
+          <Text style={styles.heroBody}>Your cleanings, schedule and payments in one place.</Text>
         </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+
+        <View style={styles.cardWrap}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: theme.surface, borderColor: theme.border, boxShadow: `0 8px 24px ${theme.shadow}` },
+            ]}>
+            <Segmented
+              options={[
+                { value: 'sign-in', label: 'Sign in' },
+                { value: 'sign-up', label: 'Create account' },
+              ]}
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setError(null);
+                setNotice(null);
+              }}
+            />
+
+            {mode === 'sign-up' && (
+              <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" />
+            )}
+            <Field
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+            />
+            <Field
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+              textContentType={mode === 'sign-in' ? 'password' : 'newPassword'}
+              hint={mode === 'sign-up' ? 'At least 6 characters.' : undefined}
+              onSubmitEditing={canSubmit ? submit : undefined}
+            />
+
+            <ErrorText>{error}</ErrorText>
+            {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
+
+            <Button
+              title={mode === 'sign-in' ? 'Sign in' : 'Create account'}
+              icon={mode === 'sign-in' ? 'arrow-right' : undefined}
+              onPress={submit}
+              busy={busy}
+              disabled={!canSubmit}
+            />
+
+            {mode === 'sign-up' && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Existing clients: use the email your cleaning company has on file and you&apos;ll see your bookings
+                right away. New customers: sign up and request a cleaning or quote. Cleaners: the owner will give you
+                access after you sign up.
+              </ThemedText>
+            )}
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  form: {
-    flex: 1,
-    justifyContent: 'center',
+  scroll: { flexGrow: 1, paddingBottom: Spacing.five },
+  hero: {
+    overflow: 'hidden',
+    paddingHorizontal: Spacing.four,
+    paddingBottom: 72,
+    gap: Spacing.two,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  bubble: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(22, 186, 225, 0.18)' },
+  bubbleA: { width: 220, height: 220, right: -60, top: -40 },
+  bubbleB: { width: 120, height: 120, right: 90, bottom: -50, backgroundColor: 'rgba(255, 232, 35, 0.10)' },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: Spacing.four,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  brandName: { color: '#FFFFFF', fontSize: 22, fontWeight: 800, letterSpacing: -0.3 },
+  brandTag: { color: Brand.cyan, fontSize: 12, fontWeight: 800, letterSpacing: 3 },
+  heroTitle: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: 800,
+    letterSpacing: -0.5,
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  heroBody: { color: '#C9D8EC', fontSize: 16, lineHeight: 24, width: '100%', maxWidth: 440, alignSelf: 'center' },
+  cardWrap: { marginTop: -48, paddingHorizontal: Spacing.three },
+  card: {
     padding: Spacing.four,
     gap: Spacing.three,
+    borderRadius: Radius.lg + 6,
+    borderWidth: StyleSheet.hairlineWidth,
     width: '100%',
-    maxWidth: MaxContentWidth / 1.6,
+    maxWidth: 440,
     alignSelf: 'center',
   },
 });

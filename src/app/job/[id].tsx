@@ -1,12 +1,12 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ChangeRequest } from '@/components/booking/change-request';
 import { CheckInPanel } from '@/components/check-in-panel';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen, StatusBadge } from '@/components/ui';
+import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Icon, Loading, Screen, StatusBadge, type IconName } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -108,13 +108,13 @@ export default function JobDetail() {
 
       <Card>
         <View style={styles.row}>
-          <ThemedText type="smallBold">{formatDay(job.scheduled_start)}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {formatDay(job.scheduled_start)}
+          </ThemedText>
           <StatusBadge status={job.status} />
         </View>
-        <ThemedText>{formatRange(job.scheduled_start, job.scheduled_end)}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {job.title}
-        </ThemedText>
+        <ThemedText type="subtitle">{formatRange(job.scheduled_start, job.scheduled_end)}</ThemedText>
+        <ThemedText themeColor="textSecondary">{job.title}</ThemedText>
       </Card>
 
       <ErrorText>{error ?? actionError}</ErrorText>
@@ -150,25 +150,24 @@ export default function JobDetail() {
 
       <Heading>Where</Heading>
       <Card>
-        <ThemedText>{job.property?.client?.name}</ThemedText>
+        <ThemedText type="smallBold" style={styles.clientName}>
+          {job.property?.client?.name}
+        </ThemedText>
         {address ? (
-          <Pressable
-            accessibilityRole="link"
+          <InfoRow
+            icon="map-pin"
+            link
             onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(address)}`)}>
-            <ThemedText style={{ color: theme.tint }}>{address}</ThemedText>
-          </Pressable>
+            {address}
+          </InfoRow>
         ) : null}
         {job.property?.client?.phone ? (
-          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${job.property?.client?.phone}`)}>
-            <ThemedText style={{ color: theme.tint }}>{job.property.client.phone}</ThemedText>
-          </Pressable>
+          <InfoRow icon="phone" link onPress={() => Linking.openURL(`tel:${job.property?.client?.phone}`)}>
+            {job.property.client.phone}
+          </InfoRow>
         ) : null}
-        {job.property?.access_notes ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            Access: {job.property.access_notes}
-          </ThemedText>
-        ) : null}
-        {job.notes ? <ThemedText type="small">Notes: {job.notes}</ThemedText> : null}
+        {job.property?.access_notes ? <InfoRow icon="key-round">Access: {job.property.access_notes}</InfoRow> : null}
+        {job.notes ? <InfoRow icon="sticky-note">Notes: {job.notes}</InfoRow> : null}
       </Card>
 
       {isOwner && (
@@ -205,7 +204,17 @@ export default function JobDetail() {
       <Heading>
         Checklist{items.length ? ` · ${doneCount}/${items.length}` : ''}
       </Heading>
-      {items.length === 0 ? <Empty>No checklist for this job.</Empty> : null}
+      {items.length > 0 ? (
+        <View style={[styles.progress, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: theme.success, width: `${Math.round((doneCount / items.length) * 100)}%` },
+            ]}
+          />
+        </View>
+      ) : null}
+      {items.length === 0 ? <Empty icon="list-checks">No checklist for this job.</Empty> : null}
       {items.map((item) => (
         <Pressable
           key={item.id}
@@ -217,14 +226,17 @@ export default function JobDetail() {
               supabase.rpc('set_checklist_item', { p_item_id: item.id, p_done: !item.done }),
             )
           }
-          style={[styles.item, { backgroundColor: theme.backgroundElement }]}>
+          style={({ pressed }) => [
+            styles.item,
+            { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+          ]}>
           <View
             style={[
               styles.box,
-              { borderColor: item.done ? theme.success : theme.textSecondary },
+              { borderColor: item.done ? theme.success : theme.border },
               item.done && { backgroundColor: theme.success },
             ]}>
-            {item.done ? <ThemedText style={styles.tick}>✓</ThemedText> : null}
+            {item.done ? <Icon name="check" size={16} color="#FFFFFF" /> : null}
           </View>
           <ThemedText style={[styles.flex, item.done && { color: theme.textSecondary, textDecorationLine: 'line-through' }]}>
             {item.label}
@@ -275,7 +287,7 @@ export default function JobDetail() {
 
           <Heading>Cleaners</Heading>
           {data.cleaners.length === 0 ? (
-            <Empty>No cleaners yet. Give someone the cleaner role from the Team tab.</Empty>
+            <Empty icon="users">No cleaners yet. Give someone the cleaner role from the Team tab.</Empty>
           ) : (
             <View style={styles.chips}>
               {data.cleaners.map((c) => {
@@ -299,7 +311,7 @@ export default function JobDetail() {
           )}
 
           <Heading>Time on this job</Heading>
-          {data.entries.length === 0 ? <Empty>Nobody has checked in yet.</Empty> : null}
+          {data.entries.length === 0 ? <Empty icon="clock">Nobody has checked in yet.</Empty> : null}
           {data.entries.map((e) => (
             <Card key={e.id} onPress={() => router.push(`/owner/time-entries/${e.id}`)}>
               <ThemedText>{displayName(e.cleaner)}</ThemedText>
@@ -335,9 +347,50 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   actions: { gap: Spacing.two },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 14 },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  tick: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+  },
+  box: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  clientName: { fontSize: 16, lineHeight: 22 },
+  progress: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  progressFill: { height: 6, borderRadius: 3 },
+  info: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  infoIcon: { paddingTop: 2 },
   addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });
+
+function InfoRow({
+  icon,
+  link,
+  onPress,
+  children,
+}: {
+  icon: IconName;
+  link?: boolean;
+  onPress?: () => void;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const body = (
+    <View style={styles.info}>
+      <View style={styles.infoIcon}>
+        <Icon name={icon} size={16} color={link ? theme.tint : theme.textSecondary} />
+      </View>
+      <ThemedText type="small" style={[styles.flex, { color: link ? theme.tint : theme.text }]}>
+        {children}
+      </ThemedText>
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable accessibilityRole="link" onPress={onPress}>
+      {body}
+    </Pressable>
+  );
+}

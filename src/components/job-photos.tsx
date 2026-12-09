@@ -109,11 +109,12 @@ export function JobPhotos({ jobId, photos, urls, canAdd, userId, isOwner, onChan
           <Chips options={KINDS} value={kind} onChange={setKind} />
           <View style={styles.row}>
             <View style={styles.flex}>
-              <Button title="Take photo" busy={busy === 'camera'} disabled={busy !== null} onPress={() => add('camera')} />
+              <Button title="Take photo" icon="camera" busy={busy === 'camera'} disabled={busy !== null} onPress={() => add('camera')} />
             </View>
             <View style={styles.flex}>
               <Button
                 title="From library"
+                icon="image"
                 variant="secondary"
                 busy={busy === 'library'}
                 disabled={busy !== null}

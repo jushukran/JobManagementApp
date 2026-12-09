@@ -1,21 +1,31 @@
-import type { PropsWithChildren, ReactNode } from 'react';
+import { Lucide } from '@react-native-vector-icons/lucide';
+import { useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
   View,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { STATUS_LABEL } from '@/lib/format';
 import type { JobStatus } from '@/lib/types';
 import { useTheme } from '@/hooks/use-theme';
+
+export type IconName = ComponentProps<typeof Lucide>['name'];
+
+export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color?: string }) {
+  const theme = useTheme();
+  return <Lucide name={name} size={size} color={color ?? theme.text} />;
+}
 
 export function Screen({
   children,
@@ -30,7 +40,9 @@ export function Screen({
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined
+        onRefresh ? (
+          <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.tint} colors={[theme.primary]} />
+        ) : undefined
       }>
       {children}
     </ScrollView>
@@ -40,7 +52,7 @@ export function Screen({
 export function Heading({ children, right }: PropsWithChildren<{ right?: ReactNode }>) {
   return (
     <View style={styles.headingRow}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.heading}>
+      <ThemedText themeColor="textSecondary" style={styles.heading}>
         {children}
       </ThemedText>
       {right}
@@ -52,7 +64,11 @@ export function Card({ children, onPress, style }: PropsWithChildren<{ onPress?:
   const theme = useTheme();
   const body = (pressed: boolean) => [
     styles.card,
-    { backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement },
+    {
+      backgroundColor: pressed ? theme.backgroundElement : theme.surface,
+      borderColor: theme.border,
+      boxShadow: `0 1px 2px ${theme.shadow}, 0 6px 16px ${theme.shadow}`,
+    },
     style,
   ];
   if (!onPress) return <View style={body(false)}>{children}</View>;
@@ -66,15 +82,20 @@ export function Card({ children, onPress, style }: PropsWithChildren<{ onPress?:
 type ButtonProps = {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'accent' | 'secondary' | 'danger';
+  icon?: IconName;
   disabled?: boolean;
   busy?: boolean;
 };
 
-export function Button({ title, onPress, variant = 'primary', disabled, busy }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', icon, disabled, busy }: ButtonProps) {
   const theme = useTheme();
-  const bg = variant === 'primary' ? theme.tint : variant === 'danger' ? theme.danger : theme.backgroundElement;
-  const fg = variant === 'secondary' ? theme.text : theme.onTint;
+  const { bg, fg, border } = {
+    primary: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
+    accent: { bg: theme.accent, fg: theme.onAccent, border: theme.accent },
+    secondary: { bg: theme.surface, fg: theme.text, border: theme.border },
+    danger: { bg: theme.danger, fg: '#FFFFFF', border: theme.danger },
+  }[variant];
   const inactive = disabled || busy;
   return (
     <Pressable
@@ -82,27 +103,50 @@ export function Button({ title, onPress, variant = 'primary', disabled, busy }: 
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 }]}>
-      {busy ? <ActivityIndicator color={fg} /> : <ThemedText style={{ color: fg, fontWeight: 600 }}>{title}</ThemedText>}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: bg, borderColor: border, opacity: inactive ? 0.5 : pressed ? 0.85 : 1 },
+        pressed && !inactive && styles.pressed,
+      ]}>
+      {busy ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+          <ThemedText style={[styles.buttonText, { color: fg }]}>{title}</ThemedText>
+        </>
+      )}
     </Pressable>
   );
 }
 
 export function Field({ label, hint, ...input }: TextInputProps & { label: string; hint?: string }) {
   const theme = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+      <ThemedText style={styles.label}>{label}</ThemedText>
       <TextInput
         placeholderTextColor={theme.textSecondary}
+        {...input}
+        onFocus={(e) => {
+          setFocused(true);
+          input.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          input.onBlur?.(e);
+        }}
         style={[
           styles.input,
-          { color: theme.text, backgroundColor: theme.backgroundElement },
+          {
+            color: theme.text,
+            backgroundColor: theme.surface,
+            borderColor: focused ? theme.tint : theme.border,
+          },
           input.multiline && styles.multiline,
+          input.style,
         ]}
-        {...input}
       />
       {hint ? (
         <ThemedText type="small" themeColor="textSecondary">
@@ -133,8 +177,15 @@ export function Chips<T extends string | number>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
-            style={[styles.chip, { backgroundColor: selected ? theme.tint : theme.backgroundElement }]}>
-            <ThemedText type="small" style={{ color: selected ? theme.onTint : theme.text }}>
+            style={({ pressed }) => [
+              styles.chip,
+              {
+                backgroundColor: selected ? theme.tintSoft : theme.surface,
+                borderColor: selected ? theme.tint : theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}>
+            <ThemedText type={selected ? 'smallBold' : 'small'} style={{ color: selected ? theme.tint : theme.text }}>
               {o.label}
             </ThemedText>
           </Pressable>
@@ -144,81 +195,266 @@ export function Chips<T extends string | number>({
   );
 }
 
-export function StatusBadge({ status }: { status: JobStatus }) {
+/** Two to four mutually exclusive views of the same thing (a sliding-pill switch). */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
   const theme = useTheme();
-  const color =
-    status === 'completed' ? theme.success
-    : status === 'in_progress' ? theme.tint
-    : status === 'cancelled' ? theme.danger
-    : theme.textSecondary;
   return (
-    <View style={[styles.badge, { borderColor: color }]}>
-      <ThemedText type="small" style={{ color }}>
-        {STATUS_LABEL[status]}
-      </ThemedText>
+    <View style={[styles.segmented, { backgroundColor: theme.backgroundElement }]}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            style={[
+              styles.segment,
+              selected && { backgroundColor: theme.raised, boxShadow: `0 1px 3px ${theme.shadow}` },
+            ]}>
+            <ThemedText type="smallBold" style={{ color: selected ? theme.text : theme.textSecondary }}>
+              {o.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
-export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+function useTone(tone: Tone) {
   const theme = useTheme();
-  const color = {
-    neutral: theme.textSecondary,
-    info: theme.tint,
-    success: theme.success,
-    warning: theme.warning,
-    danger: theme.danger,
+  return {
+    neutral: { fg: theme.textSecondary, bg: theme.backgroundElement },
+    info: { fg: theme.tint, bg: theme.tintSoft },
+    success: { fg: theme.success, bg: theme.successSoft },
+    warning: { fg: theme.warning, bg: theme.warningSoft },
+    danger: { fg: theme.danger, bg: theme.dangerSoft },
   }[tone];
+}
+
+export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const { fg, bg } = useTone(tone);
   return (
-    <View style={[styles.badge, { borderColor: color }]}>
-      <ThemedText type="small" style={{ color }}>
-        {label}
+    <View style={[styles.badge, { backgroundColor: bg }]}>
+      <View style={[styles.dot, { backgroundColor: fg }]} />
+      <Text style={[styles.badgeText, { color: fg }]}>{label}</Text>
+    </View>
+  );
+}
+
+const STATUS_TONE: Record<JobStatus, Tone> = {
+  scheduled: 'neutral',
+  in_progress: 'info',
+  completed: 'success',
+  cancelled: 'danger',
+};
+
+export function StatusBadge({ status }: { status: JobStatus }) {
+  return <Badge label={STATUS_LABEL[status]} tone={STATUS_TONE[status]} />;
+}
+
+const NOTICE_ICON: Record<Tone, IconName> = {
+  neutral: 'info',
+  info: 'info',
+  success: 'circle-check',
+  warning: 'triangle-alert',
+  danger: 'circle-alert',
+};
+
+/** A tinted message box: confirmations, warnings and errors next to the action they're about. */
+export function Notice({ tone = 'info', children }: PropsWithChildren<{ tone?: Tone }>) {
+  const { fg, bg } = useTone(tone);
+  if (!children) return null;
+  return (
+    <View style={[styles.notice, { backgroundColor: bg }]} accessibilityRole={tone === 'danger' ? 'alert' : undefined}>
+      <Icon name={NOTICE_ICON[tone]} size={18} color={fg} />
+      <ThemedText type="small" style={[styles.flex, { color: fg }]}>
+        {children}
       </ThemedText>
     </View>
   );
 }
 
 export function ErrorText({ children }: PropsWithChildren) {
-  const theme = useTheme();
-  if (!children) return null;
-  return (
-    <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
-      {children}
-    </ThemedText>
-  );
+  return <Notice tone="danger">{children}</Notice>;
 }
 
-export function Empty({ children }: PropsWithChildren) {
+export function Empty({ children, icon = 'inbox' }: PropsWithChildren<{ icon?: IconName }>) {
+  const theme = useTheme();
   return (
-    <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-      {children}
-    </ThemedText>
+    <View style={styles.empty}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.tintSoft }]}>
+        <Icon name={icon} size={24} color={theme.tint} />
+      </View>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+        {children}
+      </ThemedText>
+    </View>
   );
 }
 
 export function Loading() {
-  return <ActivityIndicator style={styles.empty} />;
+  const theme = useTheme();
+  return <ActivityIndicator color={theme.tint} style={styles.loading} />;
+}
+
+export type TabItem<T extends string> = { value: T; label: string; icon: IconName; badge?: number };
+
+/** Bottom tab bar for the role home screens; the screens switch content by state, not by route. */
+export function TabBar<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: readonly TabItem<T>[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.tabBar,
+        { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, Spacing.two) },
+      ]}>
+      <View style={styles.tabBarInner}>
+        {items.map((item) => {
+          const selected = item.value === value;
+          const color = selected ? theme.tint : theme.textSecondary;
+          return (
+            <Pressable
+              key={item.value}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={item.badge ? `${item.label}, ${item.badge} new` : item.label}
+              onPress={() => onChange(item.value)}
+              style={styles.tab}>
+              <View style={[styles.tabIcon, selected && { backgroundColor: theme.tintSoft }]}>
+                <Icon name={item.icon} size={22} color={color} />
+                {item.badge ? (
+                  <View style={[styles.tabBadge, { backgroundColor: theme.danger, borderColor: theme.surface }]}>
+                    <Text style={styles.tabBadgeText}>{item.badge > 9 ? '9+' : item.badge}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[styles.tabLabel, { color, fontWeight: selected ? 700 : 500 }]} numberOfLines={1}>
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** The brand's stopwatch mark, drawn from the website's SVG (64×64 viewBox) with plain views. */
+export function BrandMark({ size = 48 }: { size?: number }) {
+  const k = size / 64;
+  const box = (x: number, y: number, w: number, h: number) => ({
+    position: 'absolute' as const,
+    left: x * k,
+    top: y * k,
+    width: w * k,
+    height: h * k,
+  });
+  return (
+    <View style={{ width: size, height: size }} accessibilityLabel={`${Brand.name} ${Brand.tagline}`}>
+      <View style={[box(27, 4, 10, 7), { backgroundColor: Brand.yellow, borderRadius: 2 * k }]} />
+      <View style={[box(30, 9, 4, 4), { backgroundColor: Brand.yellow }]} />
+      <View
+        style={[box(49, 10, 6, 4), { backgroundColor: Brand.yellow, borderRadius: 2 * k, transform: [{ rotate: '-45deg' }] }]}
+      />
+      <View style={[box(8, 12, 48, 48), { backgroundColor: '#FFFFFF', borderRadius: 24 * k }]} />
+      <View style={[box(12, 16, 40, 40), styles.markFace, { backgroundColor: Brand.cyan, borderRadius: 20 * k }]}>
+        <Text style={[styles.markFive, { fontSize: 26 * k, lineHeight: 30 * k }]}>5</Text>
+      </View>
+      <View style={box(44, 39, 16, 16)}>
+        <Lucide name="sparkle" size={16 * k} color={Brand.yellow} />
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { textAlign: 'center' },
   screen: {
     padding: Spacing.three,
-    gap: Spacing.three,
+    paddingBottom: Spacing.five,
+    gap: 12,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
   },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.two },
-  heading: { textTransform: 'uppercase', letterSpacing: 0.5 },
-  card: { borderRadius: 14, padding: Spacing.three, gap: Spacing.one },
-  button: { borderRadius: 12, paddingVertical: 14, paddingHorizontal: Spacing.three, alignItems: 'center' },
-  field: { gap: Spacing.one },
-  input: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16 },
-  multiline: { minHeight: 88, textAlignVertical: 'top' },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.three },
+  heading: { fontSize: 12, lineHeight: 16, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 },
+  card: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: 6 },
+  button: {
+    minHeight: 52,
+    borderRadius: Radius.pill,
+    borderWidth: 1.5,
+    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+  },
+  buttonText: { fontSize: 16, fontWeight: 700, textAlign: 'center', flexShrink: 1 },
+  pressed: { transform: [{ scale: 0.98 }] },
+  field: { gap: 6 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
+  input: { minHeight: 50, borderRadius: Radius.md, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  multiline: { minHeight: 96, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: 'flex-start' },
-  empty: { textAlign: 'center', paddingVertical: Spacing.four },
+  chip: { borderRadius: Radius.pill, borderWidth: 1.5, paddingHorizontal: 14, paddingVertical: 7 },
+  segmented: { flexDirection: 'row', borderRadius: Radius.pill, padding: 4, gap: 4 },
+  segment: { flex: 1, borderRadius: Radius.pill, paddingVertical: 9, alignItems: 'center' },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
+  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: 700 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: Radius.md, padding: 12 },
+  empty: { alignItems: 'center', gap: 12, paddingVertical: Spacing.five, paddingHorizontal: Spacing.four },
+  emptyIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  loading: { paddingVertical: Spacing.five },
+  tabBar: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
+  tabBarInner: { flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
+  tabIcon: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  tabBadge: {
+    position: 'absolute',
+    top: -2,
+    right: 8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: 800 },
+  tabLabel: { fontSize: 11, lineHeight: 14 },
+  markFace: { alignItems: 'center', justifyContent: 'center' },
+  markFive: { color: '#FFFFFF', fontWeight: 800, fontStyle: 'italic', textAlign: 'center' },
 });

@@ -34,6 +34,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   locally (`ts.transpileModule`).
 - Photos: private Storage bucket `job-photos`, object names `<job_id>/<file>`; access follows job access.
   Platform split: `src/lib/read-bytes.ts` (native, expo-file-system) vs `read-bytes.web.ts` (fetch).
+- UI: brand tokens in `src/constants/theme.ts` (5 Minutes Away Cleaning colours, light/dark), shared components in
+  `src/components/ui.tsx`, icons from `@react-native-vector-icons/lucide` (not the deprecated `@expo/vector-icons`).
+  Role homes switch content with a state-driven `TabBar`, not router tabs.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
 - Background jobs: none yet. Recurring jobs are materialised only when the owner taps
   "Fill next 8 weeks" or saves a schedule (see Backlog).

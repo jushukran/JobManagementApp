@@ -1,19 +1,29 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
+import { useStackOptions } from '@/hooks/use-stack-options';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { supabaseConfigured } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
+function navigationTheme(dark: boolean): Theme {
+  const base = dark ? DarkTheme : DefaultTheme;
+  const c = Colors[dark ? 'dark' : 'light'];
+  return {
+    ...base,
+    colors: { ...base.colors, primary: c.tint, background: c.background, card: c.header, text: c.onHeader, border: c.border },
+  };
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationTheme(colorScheme === 'dark')}>
       {supabaseConfigured ? (
         <AuthProvider>
           <RootNavigator />
@@ -29,6 +39,7 @@ export default function RootLayout() {
 // security in the database; never rely on these guards to hide data.
 function RootNavigator() {
   const { session, profile, loading } = useAuth();
+  const stackOptions = useStackOptions();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -40,7 +51,7 @@ function RootNavigator() {
   const hasAccess = role === 'owner' || role === 'cleaner' || role === 'client';
 
   return (
-    <Stack>
+    <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

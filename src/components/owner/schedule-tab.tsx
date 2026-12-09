@@ -73,7 +73,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
       <Chips options={RANGES} value={days} onChange={setDays} />
       <View style={styles.actions}>
         <View style={styles.flex}>
-          <Button title="+ Job" onPress={() => router.push('/owner/jobs/new')} />
+          <Button title="Job" icon="plus" onPress={() => router.push('/owner/jobs/new')} />
         </View>
         <View style={styles.flex}>
           <Button title={`Fill next ${GENERATE_WEEKS} weeks`} variant="secondary" busy={generating} onPress={generate} />

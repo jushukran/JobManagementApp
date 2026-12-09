@@ -91,7 +91,7 @@ export function LineItems({ lines, editable, quoteId, invoiceId, onChanged }: Pr
         </Pressable>
       ))}
 
-      {editable && !draft && <Button title="+ Line" variant="secondary" onPress={() => setDraft(EMPTY)} />}
+      {editable && !draft && <Button title="Line" icon="plus" variant="secondary" onPress={() => setDraft(EMPTY)} />}
 
       {editable && draft && (
         <Card>

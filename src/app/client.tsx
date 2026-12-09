@@ -5,8 +5,7 @@ import { BookingForm } from '@/components/booking/booking-form';
 import { RequestList, type RequestRow } from '@/components/booking/request-list';
 import { JobList } from '@/components/job-list';
 import { InvoiceList, QuoteList } from '@/components/money/document-list';
-import { Button, Chips, ErrorText, Heading, Loading, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, ErrorText, Heading, Loading, Screen, TabBar, type TabItem } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { addDays, startOfToday } from '@/lib/format';
@@ -18,26 +17,24 @@ import { must, useLoad } from '@/lib/use-load';
 type Tab = 'cleanings' | 'book' | 'quotes' | 'invoices';
 
 const TABS = [
-  { value: 'cleanings', label: 'Cleanings' },
-  { value: 'book', label: 'Book' },
-  { value: 'quotes', label: 'Quotes' },
-  { value: 'invoices', label: 'Invoices' },
-] as const;
+  { value: 'cleanings', label: 'Cleanings', icon: 'sparkles' },
+  { value: 'book', label: 'Book', icon: 'calendar-plus' },
+  { value: 'quotes', label: 'Quotes', icon: 'file-text' },
+  { value: 'invoices', label: 'Invoices', icon: 'receipt' },
+] as const satisfies readonly TabItem<Tab>[];
 
 export default function ClientHome() {
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>('cleanings');
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
-      <View style={styles.tabs}>
-        <Chips options={TABS} value={tab} onChange={setTab} />
-      </View>
       <View style={styles.flex}>
         {tab === 'cleanings' && <Cleanings />}
         {tab === 'book' && <Book />}
         {tab === 'quotes' && <Quotes />}
         {tab === 'invoices' && <Invoices />}
       </View>
+      <TabBar items={TABS} value={tab} onChange={setTab} />
     </View>
   );
 }
@@ -69,7 +66,7 @@ function Cleanings() {
           )}
         </>
       )}
-      <Button title="Sign out" variant="secondary" onPress={signOut} />
+      <Button title="Sign out" variant="secondary" icon="log-out" onPress={signOut} />
     </Screen>
   );
 }
@@ -147,5 +144,4 @@ function Invoices() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  tabs: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
 });

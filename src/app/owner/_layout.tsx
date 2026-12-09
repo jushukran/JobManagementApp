@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
 
+import { useStackOptions } from '@/hooks/use-stack-options';
+
 export default function OwnerLayout() {
   return (
-    <Stack>
+    <Stack screenOptions={useStackOptions()}>
       <Stack.Screen name="index" options={{ title: 'CleanOps' }} />
       <Stack.Screen name="clients/new" options={{ title: 'New client', presentation: 'modal' }} />
       <Stack.Screen name="clients/[id]" options={{ title: 'Client' }} />

@@ -27,7 +27,7 @@ export function ClientsTab() {
 
   return (
     <Screen refreshing={loading} onRefresh={reload}>
-      <Button title="+ Client" onPress={() => router.push('/owner/clients/new')} />
+      <Button title="Client" icon="plus" onPress={() => router.push('/owner/clients/new')} />
       <Field label="Search" value={search} onChangeText={setSearch} placeholder="Name, email or address" autoCapitalize="none" />
       <ErrorText>{error}</ErrorText>
       {!data && loading ? <Loading /> : null}

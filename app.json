@@ -46,7 +46,8 @@
           "photosPermission": "CleanOps lets you attach job photos from your library.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-vector-icons/lucide"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -6,7 +6,7 @@ import { AgreementGate } from '@/components/agreement-gate';
 import { JobList } from '@/components/job-list';
 import { ThemedText } from '@/components/themed-text';
 import { TimesheetView } from '@/components/timesheet-view';
-import { Badge, Button, Card, Chips, Empty, ErrorText, Loading, Screen } from '@/components/ui';
+import { Badge, Button, Card, Empty, ErrorText, Loading, Screen, TabBar, type TabItem } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -20,10 +20,10 @@ import type { ContractorAgreement, PayStatement } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 const TABS = [
-  { value: 'jobs', label: 'Jobs' },
-  { value: 'hours', label: 'My hours' },
-  { value: 'pay', label: 'Pay' },
-] as const;
+  { value: 'jobs', label: 'Jobs', icon: 'calendar-check' },
+  { value: 'hours', label: 'My hours', icon: 'clock' },
+  { value: 'pay', label: 'Pay', icon: 'wallet' },
+] as const satisfies readonly TabItem<string>[];
 
 export default function CleanerHome() {
   const { profile } = useAuth();
@@ -45,15 +45,17 @@ export default function CleanerHome() {
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <Stack.Screen options={{ title: profile?.full_name ? `Hi, ${profile.full_name.split(' ')[0]}` : 'My jobs' }} />
-      <View style={styles.tabs}>
-        <Chips options={TABS} value={tab} onChange={setTab} />
-      </View>
-      {gate.error ? <ErrorText>{gate.error}</ErrorText> : null}
+      {gate.error ? (
+        <View style={styles.gateError}>
+          <ErrorText>{gate.error}</ErrorText>
+        </View>
+      ) : null}
       <View style={styles.flex}>
         {tab === 'jobs' && <MyJobs />}
         {tab === 'hours' && <TimesheetView mode="cleaner" />}
         {tab === 'pay' && <MyPay />}
       </View>
+      <TabBar items={TABS} value={tab} onChange={setTab} />
     </View>
   );
 }
@@ -74,7 +76,7 @@ function MyJobs() {
       ) : loading ? (
         <Loading />
       ) : null}
-      <Button title="Sign out" variant="secondary" onPress={signOut} />
+      <Button title="Sign out" variant="secondary" icon="log-out" onPress={signOut} />
     </Screen>
   );
 }
@@ -89,7 +91,7 @@ function MyPay() {
     <Screen refreshing={loading} onRefresh={reload}>
       <ErrorText>{error}</ErrorText>
       {!data && loading ? <Loading /> : null}
-      {data?.length === 0 ? <Empty>No pay statements yet.</Empty> : null}
+      {data?.length === 0 ? <Empty icon="wallet">No pay statements yet.</Empty> : null}
       {data?.map((s) => (
         <Card key={s.id} onPress={() => router.push(`/pay/${s.id}`)}>
           <View style={styles.between}>
@@ -114,5 +116,5 @@ function MyPay() {
 const styles = StyleSheet.create({
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   flex: { flex: 1 },
-  tabs: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
+  gateError: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
 });

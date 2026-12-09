@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Icon, Notice, type IconName } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { formatTime } from '@/lib/format';
 import { formatDistance, getFix } from '@/lib/location';
 import { supabase } from '@/lib/supabase';
@@ -24,6 +25,7 @@ type Props = {
 type NeedsNote = { action: Action; message: string };
 
 export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
+  const theme = useTheme();
   const [busy, setBusy] = useState<Action['kind'] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -105,23 +107,44 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
     }
   }
 
+  const status: { icon: IconName; color: string; bg: string; text: string } = open
+    ? { icon: 'timer', color: theme.success, bg: theme.successSoft, text: `On the clock since ${formatTime(open.check_in_at)}` }
+    : entries.length > 0
+      ? { icon: 'circle-check', color: theme.tint, bg: theme.tintSoft, text: `Checked out at ${formatTime(entries[0].check_out_at!)}` }
+      : { icon: 'clock', color: theme.textSecondary, bg: theme.backgroundElement, text: 'Not checked in' };
+
   return (
     <Card>
-      {open ? (
-        <ThemedText type="smallBold">On the clock since {formatTime(open.check_in_at)}</ThemedText>
-      ) : entries.length > 0 ? (
-        <ThemedText type="smallBold">Checked out at {formatTime(entries[0].check_out_at!)}</ThemedText>
-      ) : (
-        <ThemedText type="smallBold">Not checked in</ThemedText>
-      )}
+      <View style={styles.status}>
+        <View style={[styles.statusIcon, { backgroundColor: status.bg }]}>
+          <Icon name={status.icon} size={20} color={status.color} />
+        </View>
+        <View style={styles.flex}>
+          <ThemedText type="smallBold" style={styles.statusText}>
+            {status.text}
+          </ThemedText>
+          {!closed && !open ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Your location is checked when you check in and out.
+            </ThemedText>
+          ) : null}
+        </View>
+      </View>
 
       {!closed && !open && !needsNote && (
-        <Button title="Check in" busy={busy === 'in'} disabled={busy !== null} onPress={() => clock({ kind: 'in' })} />
+        <Button
+          title="Check in"
+          icon="map-pin"
+          busy={busy === 'in'}
+          disabled={busy !== null}
+          onPress={() => clock({ kind: 'in' })}
+        />
       )}
       {open && !needsNote && (
         <View style={styles.actions}>
           <Button
             title="Check out & complete job"
+            icon="circle-check"
             busy={busy === 'out'}
             disabled={busy !== null}
             onPress={() => clock({ kind: 'out', complete: true })}
@@ -137,9 +160,7 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
 
       {needsNote && (
         <View style={styles.actions}>
-          <ThemedText type="small" themeColor="warning">
-            {needsNote.message}
-          </ThemedText>
+          <Notice tone="warning">{needsNote.message}</Notice>
           <Button
             title="Try again"
             variant="secondary"
@@ -166,7 +187,7 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
         </View>
       )}
 
-      {info ? <ThemedText type="small">{info}</ThemedText> : null}
+      {info ? <Notice tone="success">{info}</Notice> : null}
       <ErrorText>{error}</ErrorText>
       {elsewhereJobId ? (
         <Button title="Open that job" variant="secondary" onPress={() => router.push(`/job/${elsewhereJobId}`)} />
@@ -176,5 +197,9 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   actions: { gap: Spacing.two, marginTop: Spacing.two },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: Spacing.two },
+  statusIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  statusText: { fontSize: 16, lineHeight: 22 },
 });

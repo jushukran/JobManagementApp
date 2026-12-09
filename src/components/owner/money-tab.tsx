@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { InvoiceList, QuoteList } from '@/components/money/document-list';
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Button, Card, Chips, Empty, ErrorText, Loading, Screen } from '@/components/ui';
+import { Badge, Button, Card, Empty, ErrorText, Loading, Screen, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { formatDate, isOverdue } from '@/lib/documents';
 import { displayName } from '@/lib/jobs';
@@ -19,14 +19,14 @@ type View_ = 'invoices' | 'quotes' | 'pay';
 const VIEWS = [
   { value: 'invoices', label: 'Invoices' },
   { value: 'quotes', label: 'Quotes' },
-  { value: 'pay', label: 'Contractor pay' },
+  { value: 'pay', label: 'Cleaner pay' },
 ] as const;
 
 export function MoneyTab() {
   const [view, setView] = useState<View_>('invoices');
   return (
     <Screen>
-      <Chips options={VIEWS} value={view} onChange={setView} />
+      <Segmented options={VIEWS} value={view} onChange={setView} />
       {view === 'invoices' && <Invoices />}
       {view === 'quotes' && <Quotes />}
       {view === 'pay' && <Pay />}
@@ -48,7 +48,7 @@ function Invoices() {
 
   return (
     <>
-      <Button title="+ Invoice" onPress={() => router.push('/owner/new-document?kind=invoice')} />
+      <Button title="Invoice" icon="plus" onPress={() => router.push('/owner/new-document?kind=invoice')} />
       <ErrorText>{error}</ErrorText>
       {!data && loading ? <Loading /> : null}
       {data && (
@@ -74,7 +74,7 @@ function Quotes() {
   );
   return (
     <>
-      <Button title="+ Quote" onPress={() => router.push('/owner/new-document?kind=quote')} />
+      <Button title="Quote" icon="plus" onPress={() => router.push('/owner/new-document?kind=quote')} />
       <ErrorText>{error}</ErrorText>
       {!data && loading ? <Loading /> : null}
       {data && <QuoteList quotes={data} emptyText="No quotes yet." />}
@@ -97,7 +97,7 @@ function Pay() {
   const unpaid = data?.filter((s) => s.status === 'issued') ?? [];
   return (
     <>
-      <Button title="+ Pay statement" onPress={() => router.push('/owner/pay/new')} />
+      <Button title="Pay statement" icon="plus" onPress={() => router.push('/owner/pay/new')} />
       <ThemedText type="small" themeColor="textSecondary">
         Pay statements total each cleaner&apos;s checked-out hours for a period at their hourly rate (set on the Team
         tab). Those hours then lock so they can&apos;t be paid twice.

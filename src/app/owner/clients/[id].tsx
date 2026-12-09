@@ -72,14 +72,14 @@ export default function ClientDetail() {
       <View style={styles.actions}>
         <View style={styles.flex}>
           <Button
-            title="+ Quote"
+            title="Quote" icon="plus"
             variant="secondary"
             onPress={() => router.push(`/owner/new-document?kind=quote&clientId=${data.id}`)}
           />
         </View>
         <View style={styles.flex}>
           <Button
-            title="+ Invoice"
+            title="Invoice" icon="plus"
             variant="secondary"
             onPress={() => router.push(`/owner/new-document?kind=invoice&clientId=${data.id}`)}
           />
@@ -89,7 +89,7 @@ export default function ClientDetail() {
 
       <Heading
         right={
-          <Button title="+ Property" variant="secondary" onPress={() => router.push(`/owner/properties/new?clientId=${data.id}`)} />
+          <Button title="Property" icon="plus" variant="secondary" onPress={() => router.push(`/owner/properties/new?clientId=${data.id}`)} />
         }>
         Properties
       </Heading>
@@ -132,11 +132,11 @@ export default function ClientDetail() {
 
           <View style={styles.actions}>
             <View style={styles.flex}>
-              <Button title="+ One-off job" onPress={() => router.push(`/owner/jobs/new?propertyId=${p.id}`)} />
+              <Button title="One-off job" icon="plus" onPress={() => router.push(`/owner/jobs/new?propertyId=${p.id}`)} />
             </View>
             <View style={styles.flex}>
               <Button
-                title="+ Recurring"
+                title="Recurring" icon="plus"
                 variant="secondary"
                 onPress={() => router.push(`/owner/recurrences/new?propertyId=${p.id}`)}
               />
