@@ -16,8 +16,8 @@ password manager; nothing below asks you to paste it into a file or chat.
 ## 2. Create the database tables
 
 1. In the project, click **Connect** (top of the page) and choose the **Session pooler** connection string.
-   It looks like `postgresql://postgres.abcd…:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`.
-   Copy it as shown, with `[YOUR-PASSWORD]` still in it.
+   It looks like `postgresql://postgres.abcd…:[YOUR-DATABASE-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`.
+   Copy it as shown, with the `[YOUR-…PASSWORD]` placeholder still in it.
 2. Preview what will be applied (changes nothing):
 
    ```bash

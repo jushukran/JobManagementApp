@@ -27,8 +27,9 @@ URL="${DATABASE_URL:-}"
 if [[ -z "$URL" ]]; then
   read -r -p "Paste the Session pooler connection string (without the password): " URL
 fi
-# Accept the dashboard's template as-is by dropping the password placeholder.
-URL="${URL//:\[YOUR-PASSWORD\]/}"
+# Accept the dashboard's template as-is by dropping its password placeholder
+# ("[YOUR-PASSWORD]" in older dashboards, "[YOUR-DATABASE-PASSWORD]" in newer ones).
+URL="$(sed -E 's/:\[YOUR-[A-Z-]*PASSWORD\]@/@/' <<<"$URL")"
 if [[ "$URL" =~ ^postgres(ql)?://[^/@:]+:[^/@]+@ ]]; then
   echo "That connection string contains a password. Remove ':<password>' and run again;" >&2
   echo "psql will ask for the password instead, so it never lands in your shell history." >&2
