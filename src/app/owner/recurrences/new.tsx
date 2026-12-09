@@ -1,0 +1,134 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { DURATIONS, fetchJobOptions } from '@/components/owner/job-options';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { addDays, isValidDate, isValidTime, localDateKey, startOfToday, WEEKDAYS } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+import type { RecurrenceFreq } from '@/lib/types';
+import { useLoad } from '@/lib/use-load';
+
+const FREQS = [
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'biweekly', label: 'Every 2 weeks' },
+  { value: 'monthly', label: 'Monthly' },
+] as const;
+
+/** Keep in step with GENERATE_WEEKS on the schedule tab. */
+const GENERATE_DAYS = 56;
+
+export default function NewRecurrence() {
+  const { propertyId } = useLocalSearchParams<{ propertyId: string }>();
+  const [title, setTitle] = useState('Standard clean');
+  const [freq, setFreq] = useState<RecurrenceFreq>('weekly');
+  const [weekday, setWeekday] = useState<number>(new Date().getDay());
+  const [dayOfMonth, setDayOfMonth] = useState('1');
+  const [startDate, setStartDate] = useState(localDateKey(new Date()));
+  const [time, setTime] = useState('09:00');
+  const [duration, setDuration] = useState<number>(120);
+  const [cleanerId, setCleanerId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const options = useLoad(fetchJobOptions, []);
+
+  const dom = Number(dayOfMonth);
+  const domValid = Number.isInteger(dom) && dom >= 1 && dom <= 28;
+  const valid = isValidDate(startDate) && isValidTime(time) && (freq !== 'monthly' || domValid);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.from('recurrences').insert({
+      property_id: propertyId,
+      title: title.trim() || 'Clean',
+      freq,
+      weekday: freq === 'monthly' ? null : weekday,
+      day_of_month: freq === 'monthly' ? dom : null,
+      start_date: startDate,
+      start_time: time.length === 4 ? `0${time}` : time,
+      duration_min: duration,
+      default_cleaner_id: cleanerId,
+      checklist_template_id: templateId,
+    });
+    if (error) {
+      console.error('[recurrences] create failed', error);
+      setError(error.message);
+      setBusy(false);
+      return;
+    }
+    // Put the new schedule's jobs on the calendar straight away.
+    const { error: genError } = await supabase.rpc('generate_recurring_jobs', {
+      p_until: localDateKey(addDays(startOfToday(), GENERATE_DAYS)),
+    });
+    setBusy(false);
+    if (genError) {
+      console.error('[recurrences] generate_recurring_jobs failed', genError);
+      setError(`Schedule saved, but jobs weren't generated: ${genError.message}. Use “Fill next 8 weeks” on the schedule.`);
+      return;
+    }
+    router.back();
+  }
+
+  if (!options.data) {
+    return <Screen>{options.loading ? <Loading /> : <ErrorText>{options.error}</ErrorText>}</Screen>;
+  }
+  const { cleaners, templates, properties } = options.data;
+  const property = properties.find((p) => p.id === propertyId);
+
+  return (
+    <Screen>
+      <ThemedText>
+        {property ? `${property.client?.name} · ${property.address}` : 'Unknown property'}
+      </ThemedText>
+      <Field label="Title" value={title} onChangeText={setTitle} />
+
+      <Heading>Repeats</Heading>
+      <Chips options={FREQS} value={freq} onChange={setFreq} />
+      {freq === 'monthly' ? (
+        <Field
+          label="Day of month"
+          value={dayOfMonth}
+          onChangeText={setDayOfMonth}
+          keyboardType="number-pad"
+          hint="1–28, so it lands in every month."
+        />
+      ) : (
+        <Chips options={WEEKDAYS.map((d, i) => ({ value: i, label: d }))} value={weekday} onChange={setWeekday} />
+      )}
+
+      <Field
+        label="Starting from"
+        value={startDate}
+        onChangeText={setStartDate}
+        placeholder="YYYY-MM-DD"
+        autoCapitalize="none"
+        hint={freq === 'biweekly' ? 'The first matching day on or after this date is week one.' : undefined}
+      />
+      <Field label="Start time" value={time} onChangeText={setTime} placeholder="HH:MM (24-hour)" autoCapitalize="none" />
+      {!valid ? <ErrorText>Check the date (YYYY-MM-DD), time (HH:MM) and day of month.</ErrorText> : null}
+
+      <Heading>Duration</Heading>
+      <Chips options={DURATIONS} value={duration} onChange={setDuration} />
+
+      <Heading>Default cleaner</Heading>
+      {cleaners.length === 0 ? (
+        <Empty>No cleaners yet. You can assign them job by job later.</Empty>
+      ) : (
+        <Chips options={[{ value: '', label: 'None' }, ...cleaners]} value={cleanerId ?? ''} onChange={(v) => setCleanerId(v || null)} />
+      )}
+
+      <Heading>Checklist</Heading>
+      {templates.length === 0 ? (
+        <Empty>No checklist templates yet.</Empty>
+      ) : (
+        <Chips options={[{ value: '', label: 'None' }, ...templates]} value={templateId ?? ''} onChange={(v) => setTemplateId(v || null)} />
+      )}
+
+      <ErrorText>{error}</ErrorText>
+      <Button title="Save schedule" disabled={!valid || !propertyId} busy={busy} onPress={save} />
+    </Screen>
+  );
+}

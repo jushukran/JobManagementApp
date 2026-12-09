@@ -41,3 +41,11 @@ example
 # generated native folders
 /ios
 /android
+
+# Supabase keys (never commit)
+.env
+
+# Local-only: machine-specific notes and preview config
+NOTES.md
+.claude/launch.json
+.claude/settings.local.json

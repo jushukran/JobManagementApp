@@ -1,0 +1,132 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, Empty, ErrorText, Heading, Loading, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { WEEKDAYS } from '@/lib/format';
+import { supabase } from '@/lib/supabase';
+import type { Client, Property, Recurrence } from '@/lib/types';
+import { must, useLoad } from '@/lib/use-load';
+
+type Detail = Client & { properties: (Property & { recurrences: Recurrence[] })[] };
+
+function describe(r: Recurrence) {
+  const time = r.start_time.slice(0, 5);
+  if (r.freq === 'monthly') return `Monthly on day ${r.day_of_month} at ${time}`;
+  const day = WEEKDAYS[r.weekday ?? 0];
+  return `${r.freq === 'weekly' ? 'Every' : 'Every other'} ${day} at ${time}`;
+}
+
+export default function ClientDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const { data, error, loading, reload } = useLoad(
+    async () =>
+      must(
+        await supabase
+          .from('clients')
+          .select('*, properties(*, recurrences(*))')
+          .eq('id', id)
+          .order('created_at', { referencedTable: 'properties' })
+          .single(),
+      ) as Detail,
+    [id],
+  );
+
+  async function toggleRecurrence(r: Recurrence) {
+    setActionError(null);
+    const { error } = await supabase.from('recurrences').update({ active: !r.active }).eq('id', r.id);
+    if (error) {
+      console.error('[client] toggle recurrence failed', error);
+      setActionError(error.message);
+    }
+    await reload();
+  }
+
+  if (!data) {
+    return <Screen>{loading ? <Loading /> : <ErrorText>{error ?? 'Client not found.'}</ErrorText>}</Screen>;
+  }
+
+  return (
+    <Screen refreshing={loading} onRefresh={reload}>
+      <Stack.Screen options={{ title: data.name }} />
+      <Card>
+        <ThemedText>{data.name}</ThemedText>
+        {data.email ? <ThemedText type="small">{data.email}</ThemedText> : null}
+        {data.phone ? <ThemedText type="small">{data.phone}</ThemedText> : null}
+        {data.notes ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {data.notes}
+          </ThemedText>
+        ) : null}
+        <ThemedText type="small" themeColor={data.profile_id ? 'success' : 'textSecondary'}>
+          {data.profile_id
+            ? 'Has portal login'
+            : data.email
+              ? 'No portal login yet. They can sign up with the email above.'
+              : 'Add an email to give them portal access.'}
+        </ThemedText>
+      </Card>
+      <ErrorText>{error ?? actionError}</ErrorText>
+
+      <Heading
+        right={
+          <Button title="+ Property" variant="secondary" onPress={() => router.push(`/owner/properties/new?clientId=${data.id}`)} />
+        }>
+        Properties
+      </Heading>
+      {data.properties.length === 0 ? <Empty>No properties yet.</Empty> : null}
+      {data.properties.map((p) => (
+        <Card key={p.id}>
+          <ThemedText type="smallBold">{p.label}</ThemedText>
+          <ThemedText>{p.address}</ThemedText>
+          {p.access_notes ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Access: {p.access_notes}
+            </ThemedText>
+          ) : null}
+
+          {p.recurrences.map((r) => (
+            <View key={r.id} style={styles.recurrence}>
+              <View style={styles.flex}>
+                <ThemedText type="small" themeColor={r.active ? 'text' : 'textSecondary'}>
+                  {r.title}: {describe(r)}
+                </ThemedText>
+                {!r.active ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Paused
+                  </ThemedText>
+                ) : null}
+              </View>
+              <Button title={r.active ? 'Pause' : 'Resume'} variant="secondary" onPress={() => toggleRecurrence(r)} />
+            </View>
+          ))}
+
+          <View style={styles.actions}>
+            <View style={styles.flex}>
+              <Button title="+ One-off job" onPress={() => router.push(`/owner/jobs/new?propertyId=${p.id}`)} />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                title="+ Recurring"
+                variant="secondary"
+                onPress={() => router.push(`/owner/recurrences/new?propertyId=${p.id}`)}
+              />
+            </View>
+          </View>
+        </Card>
+      ))}
+      <ThemedText type="small" themeColor="textSecondary">
+        Pausing a schedule stops new jobs being generated; jobs already on the calendar stay until you cancel them.
+      </ThemedText>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  recurrence: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
+  actions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+});

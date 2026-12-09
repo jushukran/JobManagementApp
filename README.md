@@ -1,56 +1,59 @@
-# Welcome to your Expo app 👋
+# CleanOps
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Job management for a cleaning business: clients and properties, one-off and recurring jobs,
+cleaner checklists and job status. One Expo (React Native) codebase runs on iPhone, Android and the web,
+backed by Supabase (Postgres, logins, row-level security).
 
-## Get started
+**Phase 1 (this code):** owner / cleaner / client logins, clients & properties, jobs, recurring schedules
+(weekly, every 2 weeks, monthly), checklist templates, job status.
+**Next:** Phase 2 GPS check-in/out with geofence + timesheets + photos · Phase 3 quotes, invoices (HST), Stripe,
+contractor pay · Phase 4 client booking portal.
 
-1. Install dependencies
+## Who sees what
 
-   ```bash
-   npm install
-   ```
+| Role | Gets the role by | Can |
+|---|---|---|
+| Owner | First account ever created | Everything |
+| Cleaner | Owner sets it in **Team** | See jobs they're assigned to, start/complete them, tick checklist items |
+| Client | Signing up with the email on their client record | See their own properties, jobs and checklists (read-only) |
+| Pending | Any other signup | Nothing until the owner assigns a role |
 
-2. Start the app
+These rules live in the database (`supabase/migrations/`), not just the app, so they hold even if someone calls the API directly.
 
-   ```bash
-   npx expo start
-   ```
+## Setup
 
-In the output, you'll find options to open the app in a
+1. **Node 22.13+** (Expo SDK 58 requirement). With nvm: `nvm use` (reads `.nvmrc`).
+2. `npm install`
+3. **Supabase project:** create one at supabase.com (free tier is fine), then in **SQL Editor** run
+   `supabase/migrations/20261208000000_phase1_core.sql` once.
+   (Or with the Supabase CLI: `supabase link` then `supabase db push`.)
+4. **Auth settings:** Authentication → Providers → Email is on by default. For quick testing you can turn off
+   "Confirm email"; turn it back on before real clients sign up.
+5. `cp .env.example .env` and paste your project URL and publishable key.
+6. `npx expo start` — press `w` for web, or scan the QR code with Expo Go on your phone.
+7. **Create your account first.** The first signup becomes the owner.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Typical first run
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+1. Checklists → create "Standard clean" and add items.
+2. Clients → + Client (with address).
+3. Have a cleaner download Expo Go / open the web app and create an account → Team → set them to Cleaner.
+4. On the client page → + Recurring (pick the cleaner and checklist). Jobs for the next 8 weeks appear on Schedule.
+5. Schedule → **Fill next 8 weeks** tops recurring jobs up; run it weekly (safe to repeat).
 
-## Get a fresh project
-
-When you're ready, run:
+## Development
 
 ```bash
-npm run reset-project
+npx expo start          # dev server
+npx tsc --noEmit        # typecheck
+npx expo lint           # lint
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 45 access-rule checks
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).
+It stubs Supabase's `auth` schema (`supabase/tests/auth_stub.sql`); never run that stub against Supabase.
 
-### Other setup steps
+## Publishing to the stores
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Needs an Apple Developer account ($99 USD/yr) and a Google Play account ($25 USD once), then
+`npx eas-cli@latest build` and `npx eas-cli@latest submit`. Until then, test on phones with Expo Go.

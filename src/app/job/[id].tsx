@@ -1,0 +1,259 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen, StatusBadge } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth';
+import { formatDay, formatRange } from '@/lib/format';
+import { displayName, JOB_LIST_SELECT, type JobListRow } from '@/lib/jobs';
+import { supabase } from '@/lib/supabase';
+import type { ChecklistTemplate, JobChecklistItem, JobStatus, Profile } from '@/lib/types';
+import { must, useLoad } from '@/lib/use-load';
+
+type Detail = {
+  job: JobListRow;
+  items: JobChecklistItem[];
+  cleaners: Pick<Profile, 'id' | 'full_name' | 'email'>[];
+  templates: ChecklistTemplate[];
+};
+
+export default function JobDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { profile } = useAuth();
+  const theme = useTheme();
+  const isOwner = profile?.role === 'owner';
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [newItem, setNewItem] = useState('');
+
+  const { data, error, loading, reload } = useLoad<Detail>(async () => {
+    const [job, items, cleaners, templates] = await Promise.all([
+      supabase.from('jobs').select(JOB_LIST_SELECT).eq('id', id).single(),
+      supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
+      isOwner
+        ? supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').order('full_name')
+        : Promise.resolve({ data: [], error: null }),
+      isOwner
+        ? supabase.from('checklist_templates').select('*').order('name')
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    return {
+      job: must(job) as unknown as JobListRow,
+      items: must(items) as JobChecklistItem[],
+      cleaners: must(cleaners) as Detail['cleaners'],
+      templates: must(templates) as ChecklistTemplate[],
+    };
+  }, [id, isOwner]);
+
+  // Every action reports its own failure and reloads, so the screen always reflects the database.
+  async function run(label: string, fn: () => PromiseLike<{ error: { message: string } | null }>) {
+    setBusy(label);
+    setActionError(null);
+    const { error } = await fn();
+    if (error) {
+      console.error(`[job] ${label} failed`, error);
+      setActionError(error.message);
+    }
+    await reload();
+    setBusy(null);
+  }
+
+  if (!data) {
+    return (
+      <Screen>
+        {loading ? <Loading /> : <ErrorText>{error ?? 'Job not found.'}</ErrorText>}
+      </Screen>
+    );
+  }
+
+  const { job, items } = data;
+  const assignedIds = new Set(job.job_assignments.map((a) => a.cleaner?.id).filter(Boolean));
+  const canWork = isOwner || (profile?.role === 'cleaner' && assignedIds.has(profile.id));
+  const canTick = canWork && job.status !== 'cancelled';
+  const doneCount = items.filter((i) => i.done).length;
+  const address = job.property?.address;
+
+  const setStatus = (status: JobStatus) =>
+    run(status, () => supabase.rpc('set_job_status', { p_job_id: job.id, p_status: status }));
+
+  return (
+    <Screen refreshing={loading} onRefresh={reload}>
+      <Stack.Screen options={{ title: job.property?.client?.name ?? job.title }} />
+
+      <Card>
+        <View style={styles.row}>
+          <ThemedText type="smallBold">{formatDay(job.scheduled_start)}</ThemedText>
+          <StatusBadge status={job.status} />
+        </View>
+        <ThemedText>{formatRange(job.scheduled_start, job.scheduled_end)}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {job.title}
+        </ThemedText>
+      </Card>
+
+      <ErrorText>{error ?? actionError}</ErrorText>
+
+      {canWork && (
+        <View style={styles.actions}>
+          {job.status === 'scheduled' && (
+            <Button title="Start job" busy={busy === 'in_progress'} onPress={() => setStatus('in_progress')} />
+          )}
+          {job.status === 'in_progress' && (
+            <Button
+              title={doneCount < items.length ? `Complete job (${items.length - doneCount} items left)` : 'Complete job'}
+              busy={busy === 'completed'}
+              onPress={() => setStatus('completed')}
+            />
+          )}
+          {isOwner && (job.status === 'completed' || job.status === 'cancelled') && (
+            <Button title="Reopen" variant="secondary" busy={busy === 'scheduled'} onPress={() => setStatus('scheduled')} />
+          )}
+          {isOwner && job.status !== 'cancelled' && job.status !== 'completed' && (
+            <Button title="Cancel job" variant="danger" busy={busy === 'cancelled'} onPress={() => setStatus('cancelled')} />
+          )}
+        </View>
+      )}
+
+      <Heading>Where</Heading>
+      <Card>
+        <ThemedText>{job.property?.client?.name}</ThemedText>
+        {address ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(address)}`)}>
+            <ThemedText style={{ color: theme.tint }}>{address}</ThemedText>
+          </Pressable>
+        ) : null}
+        {job.property?.client?.phone ? (
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`tel:${job.property?.client?.phone}`)}>
+            <ThemedText style={{ color: theme.tint }}>{job.property.client.phone}</ThemedText>
+          </Pressable>
+        ) : null}
+        {job.property?.access_notes ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            Access: {job.property.access_notes}
+          </ThemedText>
+        ) : null}
+        {job.notes ? <ThemedText type="small">Notes: {job.notes}</ThemedText> : null}
+      </Card>
+
+      <Heading>
+        Checklist{items.length ? ` · ${doneCount}/${items.length}` : ''}
+      </Heading>
+      {items.length === 0 ? <Empty>No checklist for this job.</Empty> : null}
+      {items.map((item) => (
+        <Pressable
+          key={item.id}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: item.done, disabled: !canTick }}
+          disabled={!canTick || busy !== null}
+          onPress={() =>
+            run(`item:${item.id}`, () =>
+              supabase.rpc('set_checklist_item', { p_item_id: item.id, p_done: !item.done }),
+            )
+          }
+          style={[styles.item, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            style={[
+              styles.box,
+              { borderColor: item.done ? theme.success : theme.textSecondary },
+              item.done && { backgroundColor: theme.success },
+            ]}>
+            {item.done ? <ThemedText style={styles.tick}>✓</ThemedText> : null}
+          </View>
+          <ThemedText style={[styles.flex, item.done && { color: theme.textSecondary, textDecorationLine: 'line-through' }]}>
+            {item.label}
+          </ThemedText>
+        </Pressable>
+      ))}
+
+      {isOwner && (
+        <>
+          <View style={styles.addRow}>
+            <View style={styles.flex}>
+              <Field label="Add checklist item" value={newItem} onChangeText={setNewItem} placeholder="e.g. Inside fridge" />
+            </View>
+            <Button
+              title="Add"
+              variant="secondary"
+              disabled={!newItem.trim()}
+              busy={busy === 'add-item'}
+              onPress={() =>
+                run('add-item', async () => {
+                  const res = await supabase.from('job_checklist_items').insert({
+                    job_id: job.id,
+                    label: newItem.trim(),
+                    position: (items.at(-1)?.position ?? 0) + 1,
+                  });
+                  if (!res.error) setNewItem('');
+                  return res;
+                })
+              }
+            />
+          </View>
+          {data.templates.length > 0 && (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                Add items from a template
+              </ThemedText>
+              <Chips
+                options={data.templates.map((t) => ({ value: t.id, label: t.name }))}
+                value={null}
+                onChange={(templateId) =>
+                  run('template', () =>
+                    supabase.rpc('apply_checklist_template', { p_job_id: job.id, p_template_id: templateId }),
+                  )
+                }
+              />
+            </>
+          )}
+
+          <Heading>Cleaners</Heading>
+          {data.cleaners.length === 0 ? (
+            <Empty>No cleaners yet. Give someone the cleaner role from the Team tab.</Empty>
+          ) : (
+            <View style={styles.chips}>
+              {data.cleaners.map((c) => {
+                const on = assignedIds.has(c.id);
+                return (
+                  <Chips
+                    key={c.id}
+                    options={[{ value: c.id, label: `${on ? '✓ ' : ''}${displayName(c)}` }]}
+                    value={on ? c.id : null}
+                    onChange={() =>
+                      run(`assign:${c.id}`, () =>
+                        on
+                          ? supabase.from('job_assignments').delete().match({ job_id: job.id, cleaner_id: c.id })
+                          : supabase.from('job_assignments').insert({ job_id: job.id, cleaner_id: c.id }),
+                      )
+                    }
+                  />
+                );
+              })}
+            </View>
+          )}
+        </>
+      )}
+
+      {!isOwner && job.job_assignments.length > 0 && profile?.role === 'cleaner' && (
+        <ThemedText type="small" themeColor="textSecondary">
+          You are assigned to this job.
+        </ThemedText>
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  actions: { gap: Spacing.two },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 12, padding: 14 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: 700 },
+  addRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+});
