@@ -5,12 +5,41 @@
 // the database, never from the request.
 //
 // Env: STRIPE_SECRET_KEY, APP_URL (where the web app is served, for the return links).
-// SUPABASE_URL and SUPABASE_ANON_KEY are provided by Supabase.
+// SUPABASE_URL and the project's publishable key are provided by Supabase.
+// Keep JWT verification ON for this function: only signed-in users call it.
 
 import Stripe from 'npm:stripe@17';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { corsHeaders, json, requireEnv } from '../_shared/http.ts';
+// Helpers kept inline so each function is one file and can be deployed from the dashboard editor.
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function requireEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`${name} is not set for this function`);
+  return value;
+}
+
+/** A project API key: the new-style key named `default` if present, else the legacy one (retiring in 2027). */
+function projectKey(newStyleVar: 'SUPABASE_PUBLISHABLE_KEYS' | 'SUPABASE_SECRET_KEYS', legacyVar: string): string {
+  const dict = Deno.env.get(newStyleVar);
+  if (dict) {
+    const key = (JSON.parse(dict) as Record<string, string>)['default'];
+    if (key) return key;
+  }
+  return requireEnv(legacyVar);
+}
 
 const stripe = new Stripe(requireEnv('STRIPE_SECRET_KEY'), { httpClient: Stripe.createFetchHttpClient() });
 
@@ -25,7 +54,7 @@ Deno.serve(async (req) => {
     const { invoice_id: invoiceId } = await req.json().catch(() => ({}));
     if (typeof invoiceId !== 'string') return json({ error: 'invoice_id is required.' }, 400);
 
-    const db = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_ANON_KEY'), {
+    const db = createClient(requireEnv('SUPABASE_URL'), projectKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY'), {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false },
     });

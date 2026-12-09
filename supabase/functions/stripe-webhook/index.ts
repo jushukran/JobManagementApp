@@ -4,13 +4,41 @@
 // the Stripe-Signature header instead. Recording is idempotent in the database
 // (record_stripe_payment), so Stripe's retries are safe.
 //
-// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET. SUPABASE_URL and the project's secret key
 // are provided by Supabase.
 
 import Stripe from 'npm:stripe@17';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { json, requireEnv } from '../_shared/http.ts';
+// Helpers kept inline so each function is one file and can be deployed from the dashboard editor.
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function requireEnv(name: string): string {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`${name} is not set for this function`);
+  return value;
+}
+
+/** A project API key: the new-style key named `default` if present, else the legacy one (retiring in 2027). */
+function projectKey(newStyleVar: 'SUPABASE_PUBLISHABLE_KEYS' | 'SUPABASE_SECRET_KEYS', legacyVar: string): string {
+  const dict = Deno.env.get(newStyleVar);
+  if (dict) {
+    const key = (JSON.parse(dict) as Record<string, string>)['default'];
+    if (key) return key;
+  }
+  return requireEnv(legacyVar);
+}
 
 const stripe = new Stripe(requireEnv('STRIPE_SECRET_KEY'), { httpClient: Stripe.createFetchHttpClient() });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
@@ -55,7 +83,7 @@ Deno.serve(async (req) => {
     return json({ ignored: 'unexpected currency or amount' });
   }
 
-  const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+  const admin = createClient(requireEnv('SUPABASE_URL'), projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false },
   });
   const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;

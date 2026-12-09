@@ -82,21 +82,22 @@ These rules live in the database (`supabase/migrations/`), not just the app, so 
 
 ### Card payments with Stripe (optional)
 
-Card payments need two small server functions (in `supabase/functions/`) that hold your Stripe secret key.
-Use Stripe **test mode** first.
+Card payments use two small server functions (`supabase/functions/*/index.ts`, one file each) that hold your
+Stripe secret key. Use Stripe **test mode** first.
 
-1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then `supabase login` and
-   `supabase link --project-ref <your-project-ref>`.
-2. `supabase secrets set STRIPE_SECRET_KEY=sk_test_... APP_URL=<where your web app is served>`
-   (`APP_URL` is where Stripe sends the client back afterwards, e.g. `http://localhost:8081` while testing).
-3. `supabase functions deploy create-checkout`
-4. `supabase functions deploy stripe-webhook --no-verify-jwt` (Stripe can't send a Supabase login; the function
-   checks Stripe's signature instead).
-5. Stripe Dashboard → Developers → Webhooks → add endpoint
-   `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook` with events
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret, then
-   `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
-6. In the app: Settings → Online card payments → On. Test with card `4242 4242 4242 4242`.
+1. **Secrets** (Supabase → Edge Functions → Secrets): `STRIPE_SECRET_KEY` = your Stripe test secret key
+   (`sk_test_…`), and `APP_URL` = `https://jushukran.github.io/JobManagementApp` (where Stripe sends clients
+   back after paying).
+2. **Functions** (Edge Functions → Deploy a new function → Via Editor): create `create-checkout` and
+   `stripe-webhook`, pasting each `index.ts`. Turn **off** JWT verification for `stripe-webhook` only (Stripe
+   can't log in; the function checks Stripe's signature instead). Leave it on for `create-checkout`.
+   With the Supabase CLI instead: `supabase functions deploy create-checkout` and
+   `supabase functions deploy stripe-webhook --no-verify-jwt`.
+3. **Webhook** (Stripe → Developers → Webhooks): endpoint
+   `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook`, events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into
+   the Supabase secret `STRIPE_WEBHOOK_SECRET`.
+4. In the app: Settings → Online card payments → On. Test with card `4242 4242 4242 4242`.
 
 Payments are recorded only by the webhook, after Stripe confirms them; repeats are ignored.
 

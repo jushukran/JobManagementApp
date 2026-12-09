@@ -26,7 +26,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   hands off to `owner/jobs/new` / `owner/recurrences/new` with `requestId` and prefill params.
 - Stripe: Edge Functions `supabase/functions/create-checkout` (runs as the caller, RLS decides access) and
   `stripe-webhook` (`--no-verify-jwt`, verifies Stripe signature, calls service-role-only
-  `record_stripe_payment`). Deno code: excluded from app tsc/eslint and not type-checked locally.
+  `record_stripe_payment`). Each is a single self-contained index.ts so it can be pasted into the dashboard
+  editor. They prefer `SUPABASE_PUBLISHABLE_KEYS`/`SUPABASE_SECRET_KEYS['default']` and fall back to the legacy
+  anon/service_role keys (retiring early 2027). Deno code: excluded from app tsc/eslint; only syntax-checked
+  locally (`ts.transpileModule`).
 - Photos: private Storage bucket `job-photos`, object names `<job_id>/<file>`; access follows job access.
   Platform split: `src/lib/read-bytes.ts` (native, expo-file-system) vs `read-bytes.web.ts` (fetch).
 - External: Supabase only. If it's down, the app shows load errors on every screen.
