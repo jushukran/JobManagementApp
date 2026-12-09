@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { JobList } from '@/components/job-list';
+import { fetchWorkingNow, WorkingNow } from '@/components/owner/working-now';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, ErrorText, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chips, ErrorText, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { addDays, localDateKey, startOfToday } from '@/lib/format';
 import { fetchJobsBetween } from '@/lib/jobs';
@@ -30,6 +31,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
     () => fetchJobsBetween(startOfToday(), addDays(startOfToday(), days)),
     [days],
   );
+  const working = useLoad(fetchWorkingNow, []);
   const requests = useLoad(async () => {
     const { count, error } = await supabase
       .from('booking_requests')
@@ -58,7 +60,12 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
   const unassigned = data?.filter((j) => j.status !== 'cancelled' && j.job_assignments.length === 0).length ?? 0;
 
   return (
-    <Screen refreshing={loading} onRefresh={reload}>
+    <Screen
+      refreshing={loading || working.loading}
+      onRefresh={() => {
+        reload();
+        working.reload();
+      }}>
       {requests.data ? (
         <Card onPress={onOpenRequests}>
           <ThemedText type="smallBold" themeColor="warning">
@@ -70,6 +77,9 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
         </Card>
       ) : null}
       <ErrorText>{requests.error}</ErrorText>
+      {working.data ? <WorkingNow entries={working.data} /> : null}
+      <ErrorText>{working.error}</ErrorText>
+      <Heading>Schedule</Heading>
       <Chips options={RANGES} value={days} onChange={setDays} />
       <View style={styles.actions}>
         <View style={styles.flex}>

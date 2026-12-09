@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
+import { accountHeaderRight } from '@/components/account-button';
 import { detailScreenOptions } from '@/components/header-home';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/theme';
@@ -58,16 +59,16 @@ function RootNavigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !hasAccess}>
-        <Stack.Screen name="pending" options={{ title: 'Waiting for access' }} />
+        <Stack.Screen name="pending" options={{ title: 'Waiting for access', headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'owner'}>
         <Stack.Screen name="owner" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'cleaner'}>
-        <Stack.Screen name="cleaner" options={{ title: 'My jobs' }} />
+        <Stack.Screen name="cleaner" options={{ title: 'My jobs', headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'client'}>
-        <Stack.Screen name="client" options={{ title: 'My cleanings' }} />
+        <Stack.Screen name="client" options={{ title: 'My cleanings', headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={hasAccess}>
         <Stack.Screen name="job/[id]" options={{ title: 'Job', ...detailScreenOptions }} />
