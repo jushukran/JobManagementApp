@@ -49,7 +49,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (283 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (285 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -100,6 +100,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   PUBLIC and anon explicitly.
 - 2026-12-08: Embedded `job_assignments` in job queries are RLS-filtered: empty for clients and
   only-own for cleaners. Don't read "empty" as "unassigned" outside the owner view.
+- 2026-12-09: Supabase loads pg_safeupdate for API requests: UPDATE/DELETE without WHERE fails, even inside
+  security-definer functions (singleton tables too: `where id`). Local Postgres doesn't, so
+  `05_safeupdate_test.sql` scans function bodies for it.
 
 ## Decisions
 
