@@ -32,6 +32,20 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "CleanOps checks that you're at the property when you check in or out of a job."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "CleanOps uses the camera for before and after photos of each job.",
+          "photosPermission": "CleanOps lets you attach job photos from your library.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

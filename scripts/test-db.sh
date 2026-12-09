@@ -21,4 +21,7 @@ for m in "$ROOT"/supabase/migrations/*.sql; do
   echo "applying $(basename "$m")"
   "${PSQL[@]}" -f "$m"
 done
-"${PSQL[@]}" -f "$ROOT/supabase/tests/rls_test.sql"
+for t in "$ROOT"/supabase/tests/[0-9]*_test.sql; do
+  echo "running $(basename "$t")"
+  "${PSQL[@]}" -f "$t"
+done

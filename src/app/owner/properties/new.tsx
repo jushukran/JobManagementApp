@@ -15,19 +15,24 @@ export default function NewProperty() {
   async function save() {
     setBusy(true);
     setError(null);
-    const { error } = await supabase.from('properties').insert({
-      client_id: clientId,
-      label: label.trim() || 'Home',
-      address: address.trim(),
-      access_notes: accessNotes.trim() || null,
-    });
+    const { data, error } = await supabase
+      .from('properties')
+      .insert({
+        client_id: clientId,
+        label: label.trim() || 'Home',
+        address: address.trim(),
+        access_notes: accessNotes.trim() || null,
+      })
+      .select('id')
+      .single();
     setBusy(false);
     if (error) {
       console.error('[properties] create failed', error);
       setError(error.message);
       return;
     }
-    router.back();
+    // Straight on to setting the check-in location.
+    router.replace(`/owner/properties/${data.id}`);
   }
 
   return (

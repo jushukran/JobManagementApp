@@ -1,16 +1,20 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { CheckInPanel } from '@/components/check-in-panel';
+import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen, StatusBadge } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
-import { formatDay, formatRange } from '@/lib/format';
+import { formatDay, formatRange, formatTime } from '@/lib/format';
+import { signedPhotoUrls } from '@/lib/photos';
 import { displayName, JOB_LIST_SELECT, type JobListRow } from '@/lib/jobs';
+import { entryFlags } from '@/lib/timesheet';
 import { supabase } from '@/lib/supabase';
-import type { ChecklistTemplate, JobChecklistItem, JobStatus, Profile } from '@/lib/types';
+import type { ChecklistTemplate, JobChecklistItem, JobPhoto, JobStatus, Profile, TimeEntry } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 type Detail = {
@@ -18,6 +22,9 @@ type Detail = {
   items: JobChecklistItem[];
   cleaners: Pick<Profile, 'id' | 'full_name' | 'email'>[];
   templates: ChecklistTemplate[];
+  entries: (TimeEntry & { cleaner: Pick<Profile, 'id' | 'full_name' | 'email'> | null })[];
+  photos: JobPhoto[];
+  photoUrls: Record<string, string>;
 };
 
 export default function JobDetail() {
@@ -30,7 +37,7 @@ export default function JobDetail() {
   const [newItem, setNewItem] = useState('');
 
   const { data, error, loading, reload } = useLoad<Detail>(async () => {
-    const [job, items, cleaners, templates] = await Promise.all([
+    const [job, items, cleaners, templates, entries, photos] = await Promise.all([
       supabase.from('jobs').select(JOB_LIST_SELECT).eq('id', id).single(),
       supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
       isOwner
@@ -39,14 +46,27 @@ export default function JobDetail() {
       isOwner
         ? supabase.from('checklist_templates').select('*').order('name')
         : Promise.resolve({ data: [], error: null }),
+      // RLS: owner sees every cleaner's time, a cleaner only their own, a client none.
+      profile?.role === 'client'
+        ? Promise.resolve({ data: [], error: null })
+        : supabase
+            .from('time_entries')
+            .select('*, cleaner:profiles!time_entries_cleaner_id_fkey(id, full_name, email)')
+            .eq('job_id', id)
+            .order('check_in_at', { ascending: false }),
+      supabase.from('job_photos').select('*').eq('job_id', id).order('created_at'),
     ]);
+    const photoRows = must(photos) as JobPhoto[];
     return {
       job: must(job) as unknown as JobListRow,
       items: must(items) as JobChecklistItem[],
       cleaners: must(cleaners) as Detail['cleaners'],
       templates: must(templates) as ChecklistTemplate[],
+      entries: must(entries) as Detail['entries'],
+      photos: photoRows,
+      photoUrls: await signedPhotoUrls(photoRows.map((p) => p.storage_path)),
     };
-  }, [id, isOwner]);
+  }, [id, isOwner, profile?.role]);
 
   // Every action reports its own failure and reloads, so the screen always reflects the database.
   async function run(label: string, fn: () => PromiseLike<{ error: { message: string } | null }>) {
@@ -96,7 +116,11 @@ export default function JobDetail() {
 
       <ErrorText>{error ?? actionError}</ErrorText>
 
-      {canWork && (
+      {!isOwner && canWork && (
+        <CheckInPanel jobId={job.id} jobStatus={job.status} entries={data.entries} onChanged={reload} />
+      )}
+
+      {isOwner && (
         <View style={styles.actions}>
           {job.status === 'scheduled' && (
             <Button title="Start job" busy={busy === 'in_progress'} onPress={() => setStatus('in_progress')} />
@@ -235,13 +259,35 @@ export default function JobDetail() {
               })}
             </View>
           )}
+
+          <Heading>Time on this job</Heading>
+          {data.entries.length === 0 ? <Empty>Nobody has checked in yet.</Empty> : null}
+          {data.entries.map((e) => (
+            <Card key={e.id} onPress={() => router.push(`/owner/time-entries/${e.id}`)}>
+              <ThemedText>{displayName(e.cleaner)}</ThemedText>
+              <ThemedText type="small">
+                {formatTime(e.check_in_at)} – {e.check_out_at ? formatTime(e.check_out_at) : 'on the clock'}
+              </ThemedText>
+              {entryFlags(e).map((flag) => (
+                <ThemedText key={flag} type="small" themeColor="warning">
+                  {flag}
+                </ThemedText>
+              ))}
+            </Card>
+          ))}
         </>
       )}
 
-      {!isOwner && job.job_assignments.length > 0 && profile?.role === 'cleaner' && (
-        <ThemedText type="small" themeColor="textSecondary">
-          You are assigned to this job.
-        </ThemedText>
+      {profile && (
+        <JobPhotos
+          jobId={job.id}
+          photos={data.photos}
+          urls={data.photoUrls}
+          canAdd={canWork && job.status !== 'cancelled'}
+          userId={profile.id}
+          isOwner={isOwner}
+          onChanged={reload}
+        />
       )}
     </Screen>
   );

@@ -137,9 +137,13 @@ select pg_temp.check((select count(*) from job_checklist_items) = 18, 'cleaner1 
 with u as (update jobs set notes = 'hacked' returning 1) select pg_temp.check((select count(*) from u) = 0, 'cleaner cannot update jobs directly');
 with u as (update job_checklist_items set label = 'hacked' returning 1) select pg_temp.check((select count(*) from u) = 0, 'cleaner cannot edit checklist labels directly');
 
+-- Since phase 2 cleaners start work by checking in (property has no location, so no geofence applies).
 select pg_temp.check(
-  (select (set_job_status((select id from jobs order by scheduled_start limit 1), 'in_progress')).started_at is not null),
-  'cleaner starts assigned job; started_at stamped');
+  (select (check_in((select id from jobs order by scheduled_start limit 1), 43.0, -79.0, 10) ->> 'ok')::boolean),
+  'cleaner starts assigned job by checking in');
+select pg_temp.check(
+  (select started_at is not null and status = 'in_progress' from jobs order by scheduled_start limit 1),
+  'check-in stamps started_at and sets in_progress');
 select pg_temp.check(
   (select (set_checklist_item((select i.id from job_checklist_items i join jobs j on j.id = i.job_id
                                order by j.scheduled_start, i.position limit 1), true)).done_by = auth.uid()),

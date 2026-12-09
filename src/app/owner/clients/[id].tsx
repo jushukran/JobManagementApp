@@ -80,8 +80,18 @@ export default function ClientDetail() {
       {data.properties.length === 0 ? <Empty>No properties yet.</Empty> : null}
       {data.properties.map((p) => (
         <Card key={p.id}>
-          <ThemedText type="smallBold">{p.label}</ThemedText>
+          <View style={styles.recurrence}>
+            <ThemedText type="smallBold" style={styles.flex}>
+              {p.label}
+            </ThemedText>
+            <Button title="Edit" variant="secondary" onPress={() => router.push(`/owner/properties/${p.id}`)} />
+          </View>
           <ThemedText>{p.address}</ThemedText>
+          <ThemedText type="small" themeColor={p.latitude == null ? 'warning' : 'textSecondary'}>
+            {p.latitude == null
+              ? 'No check-in location set; check-ins can’t be verified.'
+              : `Check-in radius ${p.geofence_m} m`}
+          </ThemedText>
           {p.access_notes ? (
             <ThemedText type="small" themeColor="textSecondary">
               Access: {p.access_notes}

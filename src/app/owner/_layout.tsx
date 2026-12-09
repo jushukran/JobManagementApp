@@ -7,6 +7,8 @@ export default function OwnerLayout() {
       <Stack.Screen name="clients/new" options={{ title: 'New client', presentation: 'modal' }} />
       <Stack.Screen name="clients/[id]" options={{ title: 'Client' }} />
       <Stack.Screen name="properties/new" options={{ title: 'New property', presentation: 'modal' }} />
+      <Stack.Screen name="properties/[id]" options={{ title: 'Property' }} />
+      <Stack.Screen name="time-entries/[id]" options={{ title: 'Time entry' }} />
       <Stack.Screen name="jobs/new" options={{ title: 'New job', presentation: 'modal' }} />
       <Stack.Screen name="recurrences/new" options={{ title: 'Recurring schedule', presentation: 'modal' }} />
       <Stack.Screen name="templates/[id]" options={{ title: 'Checklist' }} />
