@@ -34,20 +34,17 @@ export function JobList({ jobs, showCleaners, emptyText }: Props) {
             <Card onPress={() => router.push(`/job/${job.id}`)}>
               <View style={styles.row}>
                 <View style={[styles.time, { borderRightColor: theme.border }]}>
-                  <ThemedText type="smallBold" style={{ color: dim ? theme.textSecondary : theme.tint }}>
+                  <ThemedText type="smallBold" numberOfLines={1} style={{ color: dim ? theme.textSecondary : theme.tint }}>
                     {formatTime(job.scheduled_start)}
                   </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                     {formatTime(job.scheduled_end)}
                   </ThemedText>
                 </View>
                 <View style={styles.body}>
-                  <View style={styles.titleRow}>
-                    <ThemedText type="smallBold" style={styles.title} numberOfLines={1}>
-                      {job.property?.client?.name ?? job.title}
-                    </ThemedText>
-                    <StatusBadge status={job.status} />
-                  </View>
+                  <ThemedText type="smallBold" style={styles.title} numberOfLines={1}>
+                    {job.property?.client?.name ?? job.title}
+                  </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
                     {job.title}
                   </ThemedText>
@@ -65,6 +62,9 @@ export function JobList({ jobs, showCleaners, emptyText }: Props) {
                       </ThemedText>
                     </View>
                   )}
+                  <View style={styles.badge}>
+                    <StatusBadge status={job.status} />
+                  </View>
                 </View>
                 <Icon name="chevron-right" size={18} color={theme.textSecondary} />
               </View>
@@ -80,9 +80,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  time: { width: 64, borderRightWidth: StyleSheet.hairlineWidth, paddingRight: 10, gap: 2 },
+  time: { width: 80, borderRightWidth: StyleSheet.hairlineWidth, paddingRight: 10, gap: 2 },
   body: { flex: 1, gap: 3 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flex: 1, fontSize: 16, lineHeight: 22 },
+  title: { fontSize: 16, lineHeight: 22 },
+  badge: { marginTop: 4 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

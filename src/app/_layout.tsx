@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
+import { detailScreenOptions } from '@/components/header-home';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/theme';
 import { useStackOptions } from '@/hooks/use-stack-options';
@@ -69,14 +70,14 @@ function RootNavigator() {
         <Stack.Screen name="client" options={{ title: 'My cleanings' }} />
       </Stack.Protected>
       <Stack.Protected guard={hasAccess}>
-        <Stack.Screen name="job/[id]" options={{ title: 'Job' }} />
+        <Stack.Screen name="job/[id]" options={{ title: 'Job', ...detailScreenOptions }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'owner' || role === 'client'}>
-        <Stack.Screen name="invoice/[id]" options={{ title: 'Invoice' }} />
-        <Stack.Screen name="quote/[id]" options={{ title: 'Quote' }} />
+        <Stack.Screen name="invoice/[id]" options={{ title: 'Invoice', ...detailScreenOptions }} />
+        <Stack.Screen name="quote/[id]" options={{ title: 'Quote', ...detailScreenOptions }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'owner' || role === 'cleaner'}>
-        <Stack.Screen name="pay/[id]" options={{ title: 'Pay statement' }} />
+        <Stack.Screen name="pay/[id]" options={{ title: 'Pay statement', ...detailScreenOptions }} />
       </Stack.Protected>
     </Stack>
   );

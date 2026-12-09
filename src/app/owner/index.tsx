@@ -71,7 +71,7 @@ export default function OwnerHome() {
                   <ThemedText style={{ color: theme.onHeader }}>More</ThemedText>
                 </Pressable>
               )
-            : undefined,
+            : () => null,
         }}
       />
       <View style={styles.flex}>
