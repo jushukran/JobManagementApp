@@ -41,6 +41,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - Live project: `scripts/apply-migrations.sh [--dry-run]` (psql, tracks in `supabase_migrations.schema_migrations`
   like the CLI) and `scripts/check-supabase.sh` (anonymous, read-only checks of tables/RLS/RPCs via `.env`).
   Scripts must stay bash-3.2 safe (macOS): no empty-array expansion under `set -u`.
+- No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
+  (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
   in order (283 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
@@ -95,6 +97,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   only-own for cleaners. Don't read "empty" as "unassigned" outside the owner view.
 
 ## Decisions
+
+- 2026-12-09: Live project `cleanops` (ref gvfsudaisgnmhyxdvizr, ca-central-1). Migrations 1–4 applied via
+  SQL Editor and verified (20 tables, all RLS, bucket + 3 storage policies, signup trigger). GitHub
+  integration connected, "Deploy to production" off.
 
 - 2026-12-08: Single-tenant (one Supabase project per business). Multi-tenant would need a
   `business_id` on every table and policy.

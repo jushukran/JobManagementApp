@@ -34,8 +34,11 @@ password manager; nothing below asks you to paste it into a file or chat.
 
    Re-running is safe: already-applied migrations are skipped.
 
-(Alternative without a terminal: paste each file in `supabase/migrations/` into **SQL Editor** in filename
-order and run it. The script is preferred because it records what's applied.)
+**No database password handy?** Use the SQL Editor instead. `scripts/sql-editor-bundle.sh /tmp/cleanops-sql`
+writes each migration wrapped in one transaction that refuses to run twice and records itself in the same
+table the script uses. Copy each file with `LC_CTYPE=UTF-8 pbcopy < /tmp/cleanops-sql/<file>.sql` (plain
+`pbcopy` garbles non-ASCII characters), paste into a new SQL Editor query and run them in filename order.
+When the editor offers to enable RLS on `supabase_migrations.schema_migrations`, either choice is safe.
 
 ## 3. Connect the app
 

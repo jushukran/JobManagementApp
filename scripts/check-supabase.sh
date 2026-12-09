@@ -81,7 +81,7 @@ else
   exit 1
 fi
 
-TABLES=(profiles clients properties jobs job_assignments job_checklist_items checklist_templates recurrences
+TABLES=(profiles clients properties jobs job_assignments job_checklist_items checklist_templates checklist_template_items recurrences
         time_entries job_photos business_settings quotes invoices line_items payments pay_statements
         contractor_agreements agreement_acceptances booking_requests)
 for t in "${TABLES[@]}"; do
