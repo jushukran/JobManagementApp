@@ -121,6 +121,13 @@ scripts/test-db.sh      # applies migrations to a throwaway local Postgres and r
 It stubs Supabase's `auth` and `storage` schemas (`supabase/tests/auth_stub.sql`); never run that stub against
 Supabase. Tests are `supabase/tests/NN_*_test.sql`, run in order against the same database.
 
+## Web version
+
+Every push to `main` builds the web app and publishes it to **https://jushukran.github.io/JobManagementApp/**
+(`.github/workflows/deploy-web.yml`). It needs two repository variables, `EXPO_PUBLIC_SUPABASE_URL` and
+`EXPO_PUBLIC_SUPABASE_KEY` (the publishable key). The sub-path is `expo.experiments.baseUrl` in `app.json`;
+keep it equal to the repository name. Local development (`npx expo start`) is unaffected.
+
 ## Publishing to the stores
 
 Needs an Apple Developer account ($99 USD/yr) and a Google Play account ($25 USD once), then

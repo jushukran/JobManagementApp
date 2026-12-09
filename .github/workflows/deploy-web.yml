@@ -1,0 +1,70 @@
+# Builds the web app and publishes it to GitHub Pages on every push to main:
+# https://jushukran.github.io/JobManagementApp/
+#
+# Needs two repository variables (Settings → Secrets and variables → Actions → Variables):
+#   EXPO_PUBLIC_SUPABASE_URL  the project URL
+#   EXPO_PUBLIC_SUPABASE_KEY  the PUBLISHABLE key (sb_publishable_…); it ships inside the site anyway.
+# The sub-path comes from expo.experiments.baseUrl in app.json; keep it equal to the repo name.
+name: Deploy web app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Write .env from repository variables
+        env:
+          URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::error::Set the EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY repository variables."
+            exit 1
+          fi
+          case "$KEY" in
+            sb_secret_*) echo "::error::EXPO_PUBLIC_SUPABASE_KEY is a SECRET key. Use the publishable key and rotate the secret one."; exit 1 ;;
+          esac
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_KEY=%s\n' "$URL" "$KEY" > .env
+
+      - name: Export web build
+        run: npx expo export -p web
+
+      # Single-page app: GitHub Pages serves 404.html for unknown paths, so deep links such as
+      # /JobManagementApp/invoice/<id> load the app, which then routes client-side.
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -98,6 +98,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 ## Decisions
 
+- 2026-12-09: Web hosted on GitHub Pages (Actions deploy) at /JobManagementApp; `experiments.baseUrl` must
+  match the repo name. SPA deep links work via a 404.html copy of index.html (pages return HTTP 404 status).
 - 2026-12-09: Live project `cleanops` (ref gvfsudaisgnmhyxdvizr, ca-central-1). Migrations 1–4 applied via
   SQL Editor and verified (20 tables, all RLS, bucket + 3 storage policies, signup trigger). GitHub
   integration connected, "Deploy to production" off.
