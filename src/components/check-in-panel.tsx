@@ -95,6 +95,9 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
       case 'not_checked_in':
         await onChanged();
         break;
+      case 'agreement_required':
+        setError('Sign the contractor agreement before checking in. Go back to your job list to read and sign it.');
+        break;
       case 'job_closed':
         setError('This job is already closed.');
         await onChanged();

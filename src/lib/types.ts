@@ -10,7 +10,7 @@ export type Profile = {
   full_name: string | null;
   phone: string | null;
   role: UserRole;
-  hourly_rate: number | null;
+  hourly_rate_cents: number | null;
   created_at: string;
 };
 
@@ -50,6 +50,7 @@ export type Recurrence = {
   end_date: string | null;
   start_time: string;
   duration_min: number;
+  price_cents: number | null;
   checklist_template_id: string | null;
   default_cleaner_id: string | null;
   active: boolean;
@@ -68,6 +69,7 @@ export type Job = {
   occurrence_date: string | null;
   started_at: string | null;
   completed_at: string | null;
+  price_cents: number | null;
   created_at: string;
 };
 
@@ -104,6 +106,7 @@ export type TimeEntry = {
   check_out_note: string | null;
   edited_by: string | null;
   edited_at: string | null;
+  pay_statement_id: string | null;
   created_at: string;
 };
 
@@ -123,7 +126,124 @@ export type ClockResult =
   | { ok: true; entry_id: string; distance_m: number | null; within: boolean | null; completed?: boolean }
   | { ok: false; reason: 'outside_geofence'; distance_m: number; geofence_m: number }
   | { ok: false; reason: 'checked_in_elsewhere'; job_id: string }
-  | { ok: false; reason: 'already_checked_in' | 'not_checked_in' | 'no_location' | 'job_closed' };
+  | { ok: false; reason: 'already_checked_in' | 'not_checked_in' | 'no_location' | 'job_closed' | 'agreement_required' };
+
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'declined';
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'void';
+export type PaymentMethod = 'stripe' | 'etransfer' | 'cash' | 'cheque' | 'other';
+
+export type BusinessSettings = {
+  id: true;
+  business_name: string;
+  address: string | null;
+  phone: string | null;
+  email: string | null;
+  hst_number: string | null;
+  tax_rate_bp: number;
+  payment_terms_days: number;
+  online_payments_enabled: boolean;
+  next_invoice_no: number;
+  next_quote_no: number;
+  next_pay_no: number;
+};
+
+/** Fields shared by quotes and invoices (same totals rule in the database). */
+type DocumentBase = {
+  id: string;
+  number: string | null;
+  client_id: string;
+  issue_date: string | null;
+  notes: string | null;
+  tax_rate_bp: number;
+  subtotal_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  sent_at: string | null;
+  created_at: string;
+};
+
+export type Quote = DocumentBase & {
+  property_id: string | null;
+  status: QuoteStatus;
+  valid_until: string | null;
+  responded_at: string | null;
+  responded_by: string | null;
+  invoice_id: string | null;
+};
+
+export type Invoice = DocumentBase & {
+  quote_id: string | null;
+  status: InvoiceStatus;
+  due_date: string | null;
+  paid_cents: number;
+  paid_at: string | null;
+  voided_at: string | null;
+};
+
+export type LineItem = {
+  id: string;
+  quote_id: string | null;
+  invoice_id: string | null;
+  position: number;
+  description: string;
+  /** numeric(10,2) comes back from PostgREST as a number */
+  quantity: number;
+  unit_price_cents: number;
+  amount_cents: number;
+  taxable: boolean;
+  job_id: string | null;
+};
+
+export type Payment = {
+  id: string;
+  invoice_id: string;
+  amount_cents: number;
+  method: PaymentMethod;
+  paid_on: string;
+  reference: string | null;
+  stripe_session_id: string | null;
+  created_at: string;
+};
+
+export type ContractorAgreement = {
+  id: string;
+  version: number;
+  title: string;
+  body: string;
+  published_at: string;
+};
+
+export type AgreementAcceptance = {
+  agreement_id: string;
+  cleaner_id: string;
+  signed_name: string;
+  accepted_at: string;
+};
+
+export type PayStatement = {
+  id: string;
+  number: string;
+  cleaner_id: string;
+  period_start: string;
+  period_end: string;
+  hourly_rate_cents: number;
+  total_minutes: number;
+  total_cents: number;
+  status: 'issued' | 'paid';
+  notes: string | null;
+  issued_at: string;
+  paid_at: string | null;
+  paid_method: PaymentMethod | null;
+  paid_reference: string | null;
+};
+
+export type PayPreview = {
+  entries: number;
+  minutes: number;
+  hourly_rate_cents: number | null;
+  total_cents: number | null;
+  open_entries: number;
+};
 
 /** Job row with the joins the list and detail screens select. */
 export type JobWithPlace = Job & {

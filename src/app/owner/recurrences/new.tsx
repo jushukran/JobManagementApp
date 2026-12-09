@@ -5,6 +5,7 @@ import { DURATIONS, fetchJobOptions } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { addDays, isValidDate, isValidTime, localDateKey, startOfToday, WEEKDAYS } from '@/lib/format';
+import { parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import type { RecurrenceFreq } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
@@ -29,6 +30,7 @@ export default function NewRecurrence() {
   const [duration, setDuration] = useState<number>(120);
   const [cleanerId, setCleanerId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +38,9 @@ export default function NewRecurrence() {
 
   const dom = Number(dayOfMonth);
   const domValid = Number.isInteger(dom) && dom >= 1 && dom <= 28;
-  const valid = isValidDate(startDate) && isValidTime(time) && (freq !== 'monthly' || domValid);
+  const priceCents = price.trim() === '' ? null : parseMoney(price);
+  const priceInvalid = price.trim() !== '' && priceCents === null;
+  const valid = isValidDate(startDate) && isValidTime(time) && (freq !== 'monthly' || domValid) && !priceInvalid;
 
   async function save() {
     setBusy(true);
@@ -52,6 +56,7 @@ export default function NewRecurrence() {
       duration_min: duration,
       default_cleaner_id: cleanerId,
       checklist_template_id: templateId,
+      price_cents: priceCents,
     });
     if (error) {
       console.error('[recurrences] create failed', error);
@@ -126,6 +131,15 @@ export default function NewRecurrence() {
       ) : (
         <Chips options={[{ value: '', label: 'None' }, ...templates]} value={templateId ?? ''} onChange={(v) => setTemplateId(v || null)} />
       )}
+
+      <Field
+        label="Price per visit before tax ($)"
+        value={price}
+        onChangeText={setPrice}
+        keyboardType="decimal-pad"
+        placeholder="optional, e.g. 140"
+        hint={priceInvalid ? 'Enter an amount like 140 or 140.00.' : 'Copied onto each generated job for invoicing.'}
+      />
 
       <ErrorText>{error}</ErrorText>
       <Button title="Save schedule" disabled={!valid || !propertyId} busy={busy} onPress={save} />

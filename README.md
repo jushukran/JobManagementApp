@@ -8,7 +8,9 @@ backed by Supabase (Postgres, logins, row-level security).
 (weekly, every 2 weeks, monthly), checklist templates, job status.
 **Phase 2:** GPS check-in/out against a geofence around each property, automatic timesheets with flags
 for anything the owner should review, before/after/issue photos.
-**Next:** Phase 3 quotes, invoices (HST), Stripe, contractor pay · Phase 4 client booking portal.
+**Phase 3:** quotes and invoices with HST, manual and Stripe card payments, contractor agreements that cleaners
+sign in the app, contractor pay statements from checked-in hours.
+**Next:** Phase 4 client booking portal (booking requests).
 
 ## How check-in works
 
@@ -24,13 +26,30 @@ for anything the owner should review, before/after/issue photos.
 - Location is read only while the app is open, at the moment of checking in or out. Nothing tracks cleaners
   in the background.
 
+## Money
+
+- **Settings tab:** business name, HST number, tax rate (Ontario HST 13 %; set 0 if you aren't registered),
+  payment terms, e-Transfer email, and the online-payments switch. Not tax advice; confirm your HST
+  obligations with an accountant.
+- **Quotes:** draft → send (numbered Q-0001…) → client accepts or declines in their app → one tap makes an invoice.
+- **Invoices:** add custom lines or completed jobs at their price (a job can't be billed twice unless its
+  invoice is voided) → send (INV-0001…, locked from then on) → record e-Transfer/cash/cheque payments, or the
+  client pays by card. Partial payments are fine; it flips to Paid when the balance hits $0.
+- **Contractor pay:** set each cleaner's hourly rate on Team, then Money → Contractor pay → issue a statement
+  for a period. It totals checked-out hours not already paid, snapshots the rate, and locks those hours.
+  Withdraw an unpaid statement to correct hours; mark it paid with your e-Transfer reference.
+- **Contractor agreement:** Settings → write and publish it (a sample is provided as a starting point only;
+  have your own wording reviewed). Cleaners must sign the current version before their next check-in;
+  publishing a new version asks everyone to sign again.
+- Every total, tax amount, number and status is computed and enforced in the database; the app can't set them.
+
 ## Who sees what
 
 | Role | Gets the role by | Can |
 |---|---|---|
 | Owner | First account ever created | Everything |
 | Cleaner | Owner sets it in **Team** | See jobs they're assigned to, check in/out at the property, tick checklist items, add photos, see their own hours |
-| Client | Signing up with the email on their client record | See their own properties, jobs, checklists and job photos (read-only) |
+| Client | Signing up with the email on their client record | See their own properties, jobs, checklists and job photos; accept quotes; see and pay invoices |
 | Pending | Any other signup | Nothing until the owner assigns a role |
 
 These rules live in the database (`supabase/migrations/`), not just the app, so they hold even if someone calls the API directly.
@@ -47,7 +66,27 @@ These rules live in the database (`supabase/migrations/`), not just the app, so 
    "Confirm email"; turn it back on before real clients sign up.
 5. `cp .env.example .env` and paste your project URL and publishable key.
 6. `npx expo start` — press `w` for web, or scan the QR code with Expo Go on your phone.
-7. **Create your account first.** The first signup becomes the owner.
+7. **Create your account first.** The first signup becomes the owner. Then fill in Settings.
+
+### Card payments with Stripe (optional)
+
+Card payments need two small server functions (in `supabase/functions/`) that hold your Stripe secret key.
+Use Stripe **test mode** first.
+
+1. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then `supabase login` and
+   `supabase link --project-ref <your-project-ref>`.
+2. `supabase secrets set STRIPE_SECRET_KEY=sk_test_... APP_URL=<where your web app is served>`
+   (`APP_URL` is where Stripe sends the client back afterwards, e.g. `http://localhost:8081` while testing).
+3. `supabase functions deploy create-checkout`
+4. `supabase functions deploy stripe-webhook --no-verify-jwt` (Stripe can't send a Supabase login; the function
+   checks Stripe's signature instead).
+5. Stripe Dashboard → Developers → Webhooks → add endpoint
+   `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook` with events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret, then
+   `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
+6. In the app: Settings → Online card payments → On. Test with card `4242 4242 4242 4242`.
+
+Payments are recorded only by the webhook, after Stripe confirms them; repeats are ignored.
 
 ### Typical first run
 
@@ -63,7 +102,7 @@ These rules live in the database (`supabase/migrations/`), not just the app, so 
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 106 access-rule checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 226 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

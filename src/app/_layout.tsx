@@ -60,6 +60,13 @@ function RootNavigator() {
       <Stack.Protected guard={hasAccess}>
         <Stack.Screen name="job/[id]" options={{ title: 'Job' }} />
       </Stack.Protected>
+      <Stack.Protected guard={role === 'owner' || role === 'client'}>
+        <Stack.Screen name="invoice/[id]" options={{ title: 'Invoice' }} />
+        <Stack.Screen name="quote/[id]" options={{ title: 'Quote' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'owner' || role === 'cleaner'}>
+        <Stack.Screen name="pay/[id]" options={{ title: 'Pay statement' }} />
+      </Stack.Protected>
     </Stack>
   );
 }

@@ -44,3 +44,8 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 grant select on storage.buckets to anon, authenticated;
+
+-- Supabase's server-side role (Edge Functions with the service key). Bypasses RLS.
+create role service_role nologin bypassrls;
+grant usage on schema public, auth, storage to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;

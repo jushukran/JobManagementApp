@@ -160,6 +160,26 @@ export function StatusBadge({ status }: { status: JobStatus }) {
   );
 }
 
+export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+  const theme = useTheme();
+  const color = {
+    neutral: theme.textSecondary,
+    info: theme.tint,
+    success: theme.success,
+    warning: theme.warning,
+    danger: theme.danger,
+  }[tone];
+  return (
+    <View style={[styles.badge, { borderColor: color }]}>
+      <ThemedText type="small" style={{ color }}>
+        {label}
+      </ThemedText>
+    </View>
+  );
+}
+
 export function ErrorText({ children }: PropsWithChildren) {
   const theme = useTheme();
   if (!children) return null;

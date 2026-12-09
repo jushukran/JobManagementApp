@@ -69,6 +69,22 @@ export default function ClientDetail() {
               : 'Add an email to give them portal access.'}
         </ThemedText>
       </Card>
+      <View style={styles.actions}>
+        <View style={styles.flex}>
+          <Button
+            title="+ Quote"
+            variant="secondary"
+            onPress={() => router.push(`/owner/new-document?kind=quote&clientId=${data.id}`)}
+          />
+        </View>
+        <View style={styles.flex}>
+          <Button
+            title="+ Invoice"
+            variant="secondary"
+            onPress={() => router.push(`/owner/new-document?kind=invoice&clientId=${data.id}`)}
+          />
+        </View>
+      </View>
       <ErrorText>{error ?? actionError}</ErrorText>
 
       <Heading

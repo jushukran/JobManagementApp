@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, Empty, ErrorText, Heading, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { displayName } from '@/lib/jobs';
+import { centsToInput, formatMoney, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import type { Profile, UserRole } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
@@ -18,10 +20,22 @@ const ASSIGNABLE = [
 export function TeamTab() {
   const { profile: me, signOut } = useAuth();
   const [actionError, setActionError] = useState<string | null>(null);
-  const { data, error, loading, reload } = useLoad(
-    async () => must(await supabase.from('profiles').select('*').order('created_at')) as Profile[],
-    [],
-  );
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [profiles, signedIds] = await Promise.all([
+      supabase.from('profiles').select('*').order('created_at'),
+      // ids of cleaners who signed the current agreement; null when none is published
+      supabase.rpc('current_agreement_id').then(async ({ data: agreementId, error }) => {
+        if (error) throw new Error(error.message);
+        if (!agreementId) return null;
+        const rows = must(
+          await supabase.from('agreement_acceptances').select('cleaner_id').eq('agreement_id', agreementId as string),
+        ) as { cleaner_id: string }[];
+        return new Set(rows.map((r) => r.cleaner_id));
+      }),
+    ]);
+    return { profiles: must(profiles) as Profile[], signedIds };
+  }, []);
+  const profiles = data?.profiles;
 
   async function setRole(p: Profile, role: UserRole) {
     setActionError(null);
@@ -33,9 +47,9 @@ export function TeamTab() {
     await reload();
   }
 
-  const pending = data?.filter((p) => p.role === 'pending') ?? [];
-  const cleaners = data?.filter((p) => p.role === 'cleaner') ?? [];
-  const others = data?.filter((p) => p.role === 'owner' || p.role === 'client') ?? [];
+  const pending = profiles?.filter((p) => p.role === 'pending') ?? [];
+  const cleaners = profiles?.filter((p) => p.role === 'cleaner') ?? [];
+  const others = profiles?.filter((p) => p.role === 'owner' || p.role === 'client') ?? [];
 
   const editable = (p: Profile) => (
     <Card key={p.id}>
@@ -45,13 +59,23 @@ export function TeamTab() {
         {p.phone ? ` · ${p.phone}` : ''}
       </ThemedText>
       <Chips options={ASSIGNABLE} value={p.role === 'cleaner' || p.role === 'pending' ? p.role : null} onChange={(r) => setRole(p, r)} />
+      {p.role === 'cleaner' && (
+        <>
+          <RateEditor profile={p} onSaved={reload} onError={setActionError} />
+          {data?.signedIds ? (
+            <ThemedText type="small" themeColor={data.signedIds.has(p.id) ? 'success' : 'warning'}>
+              {data.signedIds.has(p.id) ? 'Signed the current contractor agreement' : 'Has not signed the current agreement yet'}
+            </ThemedText>
+          ) : null}
+        </>
+      )}
     </Card>
   );
 
   return (
     <Screen refreshing={loading} onRefresh={reload}>
       <ErrorText>{error ?? actionError}</ErrorText>
-      {!data && loading ? <Loading /> : null}
+      {!profiles && loading ? <Loading /> : null}
 
       <Heading>Waiting for access</Heading>
       {pending.length === 0 ? (
@@ -80,3 +104,59 @@ export function TeamTab() {
     </Screen>
   );
 }
+
+function RateEditor({
+  profile,
+  onSaved,
+  onError,
+}: {
+  profile: Profile;
+  onSaved: () => Promise<void>;
+  onError: (message: string | null) => void;
+}) {
+  const [value, setValue] = useState(centsToInput(profile.hourly_rate_cents));
+  const [busy, setBusy] = useState(false);
+  const cents = value.trim() === '' ? null : parseMoney(value);
+  const changed = cents !== profile.hourly_rate_cents;
+  const invalid = value.trim() !== '' && cents === null;
+
+  async function save() {
+    setBusy(true);
+    onError(null);
+    const { error } = await supabase.from('profiles').update({ hourly_rate_cents: cents }).eq('id', profile.id);
+    setBusy(false);
+    if (error) {
+      console.error('[team] rate change failed', error);
+      onError(error.message);
+      return;
+    }
+    await onSaved();
+  }
+
+  return (
+    <View style={styles.rateRow}>
+      <View style={styles.flex}>
+        <Field
+          label="Hourly rate ($)"
+          value={value}
+          onChangeText={setValue}
+          keyboardType="decimal-pad"
+          placeholder="e.g. 25.50"
+          hint={
+            invalid
+              ? 'Enter an amount like 25 or 25.50.'
+              : profile.hourly_rate_cents == null
+                ? 'Needed for pay statements.'
+                : `Current: ${formatMoney(profile.hourly_rate_cents)}/h. Changes apply to new statements only.`
+          }
+        />
+      </View>
+      <Button title="Save" variant="secondary" disabled={!changed || invalid} busy={busy} onPress={save} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  rateRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
+});

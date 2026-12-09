@@ -5,6 +5,7 @@ import { fetchJobOptions, DURATIONS } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { localDateKey, parseLocalDateTime } from '@/lib/format';
+import { parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 
@@ -18,11 +19,14 @@ export default function NewJob() {
   const [cleanerIds, setCleanerIds] = useState<string[]>([]);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+  const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const options = useLoad(fetchJobOptions, []);
   const start = parseLocalDateTime(date, time);
+  const priceCents = price.trim() === '' ? null : parseMoney(price);
+  const priceInvalid = price.trim() !== '' && priceCents === null;
 
   async function save() {
     if (!start || !propertyId) return;
@@ -37,6 +41,7 @@ export default function NewJob() {
       p_notes: notes,
       p_cleaner_ids: cleanerIds,
       p_template_id: templateId,
+      p_price_cents: priceCents,
     });
     setBusy(false);
     if (error) {
@@ -102,9 +107,17 @@ export default function NewJob() {
         />
       )}
 
+      <Field
+        label="Price before tax ($)"
+        value={price}
+        onChangeText={setPrice}
+        keyboardType="decimal-pad"
+        placeholder="optional, e.g. 140"
+        hint={priceInvalid ? 'Enter an amount like 140 or 140.00.' : 'Used when you invoice this job.'}
+      />
       <Field label="Notes for the cleaner" value={notes} onChangeText={setNotes} multiline />
       <ErrorText>{error}</ErrorText>
-      <Button title="Create job" disabled={!start || !propertyId} busy={busy} onPress={save} />
+      <Button title="Create job" disabled={!start || !propertyId || priceInvalid} busy={busy} onPress={save} />
     </Screen>
   );
 }

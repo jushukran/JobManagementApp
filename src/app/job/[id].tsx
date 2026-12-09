@@ -13,6 +13,7 @@ import { formatDay, formatRange, formatTime } from '@/lib/format';
 import { signedPhotoUrls } from '@/lib/photos';
 import { displayName, JOB_LIST_SELECT, type JobListRow } from '@/lib/jobs';
 import { entryFlags } from '@/lib/timesheet';
+import { centsToInput, formatMoney, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import type { ChecklistTemplate, JobChecklistItem, JobPhoto, JobStatus, Profile, TimeEntry } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
@@ -35,6 +36,7 @@ export default function JobDetail() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [newItem, setNewItem] = useState('');
+  const [price, setPrice] = useState<string | null>(null);
 
   const { data, error, loading, reload } = useLoad<Detail>(async () => {
     const [job, items, cleaners, templates, entries, photos] = await Promise.all([
@@ -163,6 +165,37 @@ export default function JobDetail() {
         ) : null}
         {job.notes ? <ThemedText type="small">Notes: {job.notes}</ThemedText> : null}
       </Card>
+
+      {isOwner && (
+        <View style={styles.addRow}>
+          <View style={styles.flex}>
+            <Field
+              label="Price before tax ($)"
+              value={price ?? centsToInput(job.price_cents)}
+              onChangeText={setPrice}
+              keyboardType="decimal-pad"
+              placeholder="not set"
+              hint={job.price_cents == null ? 'Unpriced jobs are invoiced at $0 until you set this.' : `Currently ${formatMoney(job.price_cents)}`}
+            />
+          </View>
+          <Button
+            title="Save"
+            variant="secondary"
+            disabled={price === null || (price.trim() !== '' && parseMoney(price) === null)}
+            busy={busy === 'price'}
+            onPress={() =>
+              run('price', async () => {
+                const res = await supabase
+                  .from('jobs')
+                  .update({ price_cents: price!.trim() === '' ? null : parseMoney(price!) })
+                  .eq('id', job.id);
+                if (!res.error) setPrice(null);
+                return res;
+              })
+            }
+          />
+        </View>
+      )}
 
       <Heading>
         Checklist{items.length ? ` · ${doneCount}/${items.length}` : ''}
