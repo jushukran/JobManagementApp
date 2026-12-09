@@ -6,7 +6,7 @@
 //
 // Env: STRIPE_SECRET_KEY, APP_URL (where the web app is served, for the return links).
 // SUPABASE_URL and the project's publishable key are provided by Supabase.
-// Keep JWT verification ON for this function: only signed-in users call it.
+// Deploy with platform JWT verification OFF: the function verifies the caller itself (below).
 
 import Stripe from 'npm:stripe@17';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -58,6 +58,11 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false },
     });
+
+    // Platform JWT verification is off (it only accepts tokens signed with the legacy secret, and this
+    // project signs sessions with an ECC key), so confirm the caller here before touching Stripe.
+    const { data: userData, error: userError } = await db.auth.getUser(authorization.replace(/^Bearer\s+/i, ''));
+    if (userError || !userData.user) return json({ error: 'Sign in to pay this invoice.' }, 401);
 
     const [{ data: invoice, error: invoiceError }, { data: settings, error: settingsError }] = await Promise.all([
       db.from('invoices').select('id, number, status, total_cents, paid_cents').eq('id', invoiceId).maybeSingle(),

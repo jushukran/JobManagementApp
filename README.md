@@ -89,10 +89,10 @@ Stripe secret key. Use Stripe **test mode** first.
    (`sk_test_…`), and `APP_URL` = `https://jushukran.github.io/JobManagementApp` (where Stripe sends clients
    back after paying).
 2. **Functions** (Edge Functions → Deploy a new function → Via Editor): create `create-checkout` and
-   `stripe-webhook`, pasting each `index.ts`. Turn **off** JWT verification for `stripe-webhook` only (Stripe
-   can't log in; the function checks Stripe's signature instead). Leave it on for `create-checkout`.
-   With the Supabase CLI instead: `supabase functions deploy create-checkout` and
-   `supabase functions deploy stripe-webhook --no-verify-jwt`.
+   `stripe-webhook`, pasting each `index.ts`. In each function's Settings turn **off** "Verify JWT with legacy
+   secret": projects that sign sessions with the new ECC keys fail that check, so `create-checkout` verifies
+   the signed-in user itself and `stripe-webhook` verifies Stripe's signature.
+   With the Supabase CLI instead: `supabase functions deploy <name> --no-verify-jwt` for both.
 3. **Webhook** (Stripe → Developers → Webhooks): endpoint
    `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook`, events
    `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into

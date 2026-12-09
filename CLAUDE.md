@@ -24,6 +24,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   writes via `submit_booking_request`, `request_job_change`, `withdraw_request`, `convert_prospect_to_client`,
   `request_property`, `quote_request`, `close_request`. Owner UI: `src/app/owner/requests/[id].tsx`, which
   hands off to `owner/jobs/new` / `owner/recurrences/new` with `requestId` and prefill params.
+- Stripe: both functions are deployed with platform JWT verification OFF (the project signs sessions with an
+  ECC key; the "legacy secret" check would reject every user). `create-checkout` calls `auth.getUser()` itself.
 - Stripe: Edge Functions `supabase/functions/create-checkout` (runs as the caller, RLS decides access) and
   `stripe-webhook` (`--no-verify-jwt`, verifies Stripe signature, calls service-role-only
   `record_stripe_payment`). Each is a single self-contained index.ts so it can be pasted into the dashboard
