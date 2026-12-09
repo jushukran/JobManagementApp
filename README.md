@@ -71,10 +71,9 @@ These rules live in the database (`supabase/migrations/`), not just the app, so 
 
 1. **Node 22.13+** (Expo SDK 58 requirement). With nvm: `nvm use` (reads `.nvmrc`).
 2. `npm install`
-3. **Supabase project:** create one at supabase.com (free tier is fine), then in **SQL Editor** run each file in
-   `supabase/migrations/` once, in filename order. The phase 2 file also creates the private `job-photos`
-   storage bucket.
-   (Or with the Supabase CLI: `supabase link` then `supabase db push`.)
+3. **Supabase project:** follow [docs/supabase-setup.md](docs/supabase-setup.md). In short: create a project
+   (region Canada Central), run `scripts/apply-migrations.sh` (asks for the connection string and password,
+   applies each migration once), fill in `.env`, then `scripts/check-supabase.sh` to verify the live project.
 4. **Auth settings:** Authentication → Providers → Email is on by default. For quick testing you can turn off
    "Confirm email"; turn it back on before real clients sign up.
 5. `cp .env.example .env` and paste your project URL and publishable key.

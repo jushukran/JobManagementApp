@@ -1,0 +1,78 @@
+# Setting up Supabase for CleanOps
+
+About 15 minutes. You'll need a terminal in the `cleanops` folder. Keep your database password in a
+password manager; nothing below asks you to paste it into a file or chat.
+
+## 1. Create the project
+
+1. Sign in at <https://supabase.com/dashboard> ("Continue with GitHub" is quickest).
+2. **New project**:
+   - Name: `cleanops`
+   - Database password: use **Generate a password**, then save it in your password manager.
+   - Region: **Canada (Central)**, so client data stays in Canada.
+   - Plan: Free is fine to start.
+3. Wait for the project to finish setting up (a couple of minutes).
+
+## 2. Create the database tables
+
+1. In the project, click **Connect** (top of the page) and choose the **Session pooler** connection string.
+   It looks like `postgresql://postgres.abcd…:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`.
+   Copy it as shown, with `[YOUR-PASSWORD]` still in it.
+2. Preview what will be applied (changes nothing):
+
+   ```bash
+   scripts/apply-migrations.sh --dry-run
+   ```
+
+   Paste the connection string when asked, then type your database password when psql asks.
+   It should list four migrations as "would apply".
+3. Apply them:
+
+   ```bash
+   scripts/apply-migrations.sh
+   ```
+
+   Re-running is safe: already-applied migrations are skipped.
+
+(Alternative without a terminal: paste each file in `supabase/migrations/` into **SQL Editor** in filename
+order and run it. The script is preferred because it records what's applied.)
+
+## 3. Connect the app
+
+1. **Project Settings → API Keys**. Copy the **Project URL** and the **Publishable key** (`sb_publishable_…`;
+   older projects call it the `anon` key). Never use the secret / `service_role` key in the app.
+2. Create `.env` from the template and paste those two values in:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   `.env` is git-ignored, so it won't be pushed to GitHub.
+3. Check the live project from the outside (read-only, signs nothing up):
+
+   ```bash
+   scripts/check-supabase.sh
+   ```
+
+   Expect `24 passed, 0 failed.` It also refuses to run if `.env` holds a secret key.
+
+## 4. Sign-in settings
+
+- **Authentication → Sign In / Providers → Email**: "Confirm email" is on by default. Leave it on for real
+  customers; you can turn it off briefly while testing.
+- **Authentication → URL Configuration → Site URL**: where confirmation links send people. Use
+  `http://localhost:8081` while testing; change it to your hosted web address later.
+
+## 5. Create your owner account first
+
+```bash
+npx expo start
+```
+
+Press `w` for the web version (or scan the QR code with Expo Go) and **create your own account before anyone
+else signs up**. The first account becomes the owner. Then fill in **Settings** (business name, HST number,
+e-Transfer email).
+
+## Later: card payments
+
+See "Card payments with Stripe" in the README. It needs the Supabase CLI and your Stripe account.
