@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { LocationHelp } from '@/components/location-help';
@@ -23,7 +23,19 @@ type Props = {
 };
 
 /** A refusal the cleaner can override by explaining themselves. */
-type NeedsNote = { action: Action; message: string };
+type NeedsNote = { action: Action; kind: 'no_location' | 'outside_geofence'; message: string };
+
+const OTHER = 'Other';
+
+/** Preset reasons, so cleaners tap instead of type; the chosen label is stored as the entry's note. */
+function reasonsFor(n: NeedsNote): string[] {
+  if (n.kind === 'no_location') {
+    return ['GPS not working on my phone', 'Weak signal indoors', 'Phone location is turned off'];
+  }
+  return n.action.kind === 'in'
+    ? ['Parked nearby, walking in', 'Map pin for this address is wrong', 'Large property or building', 'GPS is inaccurate here']
+    : ['Already left the property', 'Map pin for this address is wrong', 'GPS is inaccurate here'];
+}
 
 export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
   const theme = useTheme();
@@ -31,7 +43,8 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [needsNote, setNeedsNote] = useState<NeedsNote | null>(null);
-  const [note, setNote] = useState('');
+  const [choice, setChoice] = useState<string | null>(null);
+  const [other, setOther] = useState('');
   const [elsewhereJobId, setElsewhereJobId] = useState<string | null>(null);
   const [locationBlocked, setLocationBlocked] = useState(false);
 
@@ -69,7 +82,8 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
     const verb = action.kind === 'in' ? 'check in' : 'check out';
     if (result.ok) {
       setNeedsNote(null);
-      setNote('');
+      setChoice(null);
+      setOther('');
       setInfo(
         result.within === null
           ? `${action.kind === 'in' ? 'Checked in' : 'Checked out'}. This location couldn't be verified.`
@@ -83,15 +97,17 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
       case 'outside_geofence':
         setNeedsNote({
           action,
-          message: `You're ${formatDistance(result.distance_m)} from the property (limit ${result.geofence_m} m). Move closer and try again, or say why you need to ${verb} from here.`,
+          kind: 'outside_geofence',
+          message: `You're ${formatDistance(result.distance_m)} from the property (limit ${result.geofence_m} m). Move closer and try again, or pick why you need to ${verb} from here.`,
         });
         break;
       case 'no_location':
         setNeedsNote({
           action,
+          kind: 'no_location',
           message: blocked
-            ? `If you can't turn location on right now, say why you need to ${verb} without it.`
-            : `Couldn't get your location${fixError ? `: ${fixError.replace(/\.$/, '')}` : ''}. Try again, or say why you need to ${verb} without it.`,
+            ? `If you can't turn location on right now, pick why you need to ${verb} without it.`
+            : `Couldn't get your location${fixError ? `: ${fixError.replace(/\.$/, '')}` : ''}. Try again, or pick why you need to ${verb} without it.`,
         });
         break;
       case 'checked_in_elsewhere':
@@ -111,6 +127,8 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
         break;
     }
   }
+
+  const note = choice === OTHER ? other.trim() : (choice ?? '');
 
   const status: { icon: IconName; color: string; bg: string; text: string } = open
     ? { icon: 'timer', color: theme.success, bg: theme.successSoft, text: `On the clock since ${formatTime(open.check_in_at)}` }
@@ -177,10 +195,37 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
               onPress={() => clock(needsNote.action)}
             />
           ) : null}
-          <Field label="Reason" value={note} onChangeText={setNote} placeholder="e.g. GPS is wrong inside this building" />
+          <ThemedText type="smallBold">Reason</ThemedText>
+          <View accessibilityRole="radiogroup" style={styles.choices}>
+            {[...reasonsFor(needsNote), OTHER].map((r) => {
+              const selected = choice === r;
+              return (
+                <Pressable
+                  key={r}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  onPress={() => setChoice(r)}
+                  style={[
+                    styles.choice,
+                    { borderColor: selected ? theme.tint : theme.border, backgroundColor: selected ? theme.tintSoft : theme.surface },
+                  ]}>
+                  <View style={[styles.radio, { borderColor: selected ? theme.tint : theme.textSecondary }]}>
+                    {selected ? <View style={[styles.radioDot, { backgroundColor: theme.tint }]} /> : null}
+                  </View>
+                  <ThemedText type={selected ? 'smallBold' : 'small'} style={styles.flex}>
+                    {r}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+          {choice === OTHER ? (
+            <Field label="Other reason" value={other} onChangeText={setOther} placeholder="A few words" autoFocus />
+          ) : null}
           <Button
             title={needsNote.action.kind === 'in' ? 'Check in anyway' : 'Check out anyway'}
-            disabled={!note.trim() || busy !== null}
+            disabled={!note || busy !== null}
+            busy={busy !== null}
             onPress={() => clock(needsNote.action, note)}
           />
           <Button
@@ -188,7 +233,8 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
             variant="secondary"
             onPress={() => {
               setNeedsNote(null);
-              setNote('');
+              setChoice(null);
+              setOther('');
             }}
           />
           <ThemedText type="small" themeColor="textSecondary">
@@ -212,4 +258,8 @@ const styles = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: Spacing.two },
   statusIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   statusText: { fontSize: 16, lineHeight: 22 },
+  choices: { gap: 8 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: 14, padding: 14 },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
 });
