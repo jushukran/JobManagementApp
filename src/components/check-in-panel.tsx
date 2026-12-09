@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { LocationHelp } from '@/components/location-help';
 import { Button, Card, ErrorText, Field, Icon, Notice, type IconName } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -32,6 +33,7 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
   const [needsNote, setNeedsNote] = useState<NeedsNote | null>(null);
   const [note, setNote] = useState('');
   const [elsewhereJobId, setElsewhereJobId] = useState<string | null>(null);
+  const [locationBlocked, setLocationBlocked] = useState(false);
 
   const open = entries.find((e) => e.check_out_at === null) ?? null;
   const closed = jobStatus === 'completed' || jobStatus === 'cancelled';
@@ -42,7 +44,8 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
     setInfo(null);
     setElsewhereJobId(null);
 
-    const { fix, error: fixError } = await getFix();
+    const { fix, error: fixError, blocked } = await getFix();
+    setLocationBlocked(!!blocked);
     const args = {
       p_job_id: jobId,
       p_lat: fix?.lat ?? null,
@@ -86,7 +89,9 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
       case 'no_location':
         setNeedsNote({
           action,
-          message: `Couldn't get your location${fixError ? `: ${fixError}` : ''}. Try again, or say why you need to ${verb} without it.`,
+          message: blocked
+            ? `If you can't turn location on right now, say why you need to ${verb} without it.`
+            : `Couldn't get your location${fixError ? `: ${fixError.replace(/\.$/, '')}` : ''}. Try again, or say why you need to ${verb} without it.`,
         });
         break;
       case 'checked_in_elsewhere':
@@ -160,13 +165,18 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
 
       {needsNote && (
         <View style={styles.actions}>
+          {locationBlocked ? (
+            <LocationHelp busy={busy !== null} onRetry={() => clock(needsNote.action)} />
+          ) : null}
           <Notice tone="warning">{needsNote.message}</Notice>
-          <Button
-            title="Try again"
-            variant="secondary"
-            busy={busy !== null}
-            onPress={() => clock(needsNote.action)}
-          />
+          {!locationBlocked ? (
+            <Button
+              title="Try again"
+              variant="secondary"
+              busy={busy !== null}
+              onPress={() => clock(needsNote.action)}
+            />
+          ) : null}
           <Field label="Reason" value={note} onChangeText={setNote} placeholder="e.g. GPS is wrong inside this building" />
           <Button
             title={needsNote.action.kind === 'in' ? 'Check in anyway' : 'Check out anyway'}

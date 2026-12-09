@@ -2,7 +2,8 @@ import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 
 export type Fix = { lat: number; lng: number; accuracy: number | null };
-export type FixResult = { fix: Fix; error?: undefined } | { fix: null; error: string };
+/** `blocked`: the phone or browser refuses location (no prompt is possible); the user must change a setting. */
+export type FixResult = { fix: Fix; error?: undefined; blocked?: undefined } | { fix: null; error: string; blocked?: boolean };
 
 const FIX_TIMEOUT_MS = 20_000;
 
@@ -12,7 +13,7 @@ export async function getFix(): Promise<FixResult> {
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
-      return { fix: null, error: 'Location permission is off for CleanOps. Turn it on in Settings to check in normally.' };
+      return { fix: null, blocked: true, error: 'Location permission is off for CleanOps.' };
     }
     const pos = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
@@ -39,22 +40,24 @@ function webFix(): Promise<FixResult> {
         resolve({ fix: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy } }),
       (err) => {
         console.error('[location] web getCurrentPosition failed', err.code, err.message);
-        resolve({
-          fix: null,
-          error:
-            err.code === err.PERMISSION_DENIED
-              ? "Location is blocked for this site. Allow it in your browser's site settings, and make sure your phone lets the browser use Location."
-              : err.code === err.TIMEOUT
-                ? 'Timed out waiting for a GPS fix. Step outside or near a window and try again.'
-                : "Your phone couldn't get a location fix. Check that Location is on and try again.",
-        });
+        resolve(
+          err.code === err.PERMISSION_DENIED
+            ? { fix: null, blocked: true, error: 'Location is blocked for this site.' }
+            : {
+                fix: null,
+                error:
+                  err.code === err.TIMEOUT
+                    ? 'Timed out waiting for a GPS fix. Step outside or near a window and try again'
+                    : "Your phone couldn't get a location fix. Check that Location is on and try again",
+              },
+        );
       },
       { enableHighAccuracy: true, timeout: FIX_TIMEOUT_MS, maximumAge: 0 },
     ),
   );
 }
 
-export const mapsUrl =(lat: number, lng: number) => `https://maps.google.com/?q=${lat},${lng}`;
+export const mapsUrl = (lat: number, lng: number) => `https://maps.google.com/?q=${lat},${lng}`;
 
 export const formatDistance = (m: number | null | undefined) =>
   m == null ? '' : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
