@@ -251,3 +251,35 @@ export type JobWithPlace = Job & {
     client: Pick<Client, 'id' | 'name' | 'phone'> | null;
   }) | null;
 };
+
+export type RequestKind = 'booking' | 'change';
+export type RequestStatus = 'new' | 'quoted' | 'scheduled' | 'declined' | 'withdrawn';
+export type ServiceType = 'standard' | 'deep' | 'move' | 'other';
+export type TimeWindow = 'morning' | 'afternoon' | 'evening' | 'any';
+
+export type BookingRequest = {
+  id: string;
+  requester_id: string;
+  /** null while the requester is a prospect without a client record */
+  client_id: string | null;
+  kind: RequestKind;
+  property_id: string | null;
+  job_id: string | null;
+  address: string | null;
+  contact_name: string | null;
+  contact_phone: string | null;
+  service: ServiceType;
+  /** null = one-time */
+  frequency: RecurrenceFreq | null;
+  preferred_date: string | null;
+  time_window: TimeWindow;
+  alternate_date: string | null;
+  message: string | null;
+  status: RequestStatus;
+  owner_response: string | null;
+  quote_id: string | null;
+  scheduled_job_id: string | null;
+  recurrence_id: string | null;
+  created_at: string;
+  responded_at: string | null;
+};

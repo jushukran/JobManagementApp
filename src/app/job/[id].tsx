@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { ChangeRequest } from '@/components/booking/change-request';
 import { CheckInPanel } from '@/components/check-in-panel';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
@@ -117,6 +118,10 @@ export default function JobDetail() {
       </Card>
 
       <ErrorText>{error ?? actionError}</ErrorText>
+
+      {profile?.role === 'client' && job.status === 'scheduled' && new Date(job.scheduled_start) > new Date() && (
+        <ChangeRequest jobId={job.id} />
+      )}
 
       {!isOwner && canWork && (
         <CheckInPanel jobId={job.id} jobStatus={job.status} entries={data.entries} onChanged={reload} />

@@ -100,8 +100,9 @@ export default function SignIn() {
 
           {mode === 'sign-up' && (
             <ThemedText type="small" themeColor="textSecondary">
-              Clients: use the email your cleaning company has on file and you&apos;ll see your bookings right away.
-              Cleaners: the owner will give you access after you sign up.
+              Existing clients: use the email your cleaning company has on file and you&apos;ll see your bookings
+              right away. New customers: sign up and request a cleaning or quote. Cleaners: the owner will give you
+              access after you sign up.
             </ThemedText>
           )}
         </View>

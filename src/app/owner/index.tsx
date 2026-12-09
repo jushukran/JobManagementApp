@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChecklistsTab } from '@/components/owner/checklists-tab';
 import { ClientsTab } from '@/components/owner/clients-tab';
 import { MoneyTab } from '@/components/owner/money-tab';
+import { RequestsTab } from '@/components/owner/requests-tab';
 import { ScheduleTab } from '@/components/owner/schedule-tab';
 import { SettingsTab } from '@/components/owner/settings-tab';
 import { TeamTab } from '@/components/owner/team-tab';
@@ -12,10 +13,11 @@ import { View, StyleSheet } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Tab = 'schedule' | 'clients' | 'hours' | 'money' | 'team' | 'checklists' | 'settings';
+type Tab = 'schedule' | 'requests' | 'clients' | 'hours' | 'money' | 'team' | 'checklists' | 'settings';
 
 const TABS = [
   { value: 'schedule', label: 'Schedule' },
+  { value: 'requests', label: 'Requests' },
   { value: 'clients', label: 'Clients' },
   { value: 'hours', label: 'Hours' },
   { value: 'money', label: 'Money' },
@@ -33,7 +35,8 @@ export default function OwnerHome() {
         <Chips options={TABS} value={tab} onChange={setTab} />
       </View>
       <View style={styles.flex}>
-        {tab === 'schedule' && <ScheduleTab />}
+        {tab === 'schedule' && <ScheduleTab onOpenRequests={() => setTab('requests')} />}
+        {tab === 'requests' && <RequestsTab />}
         {tab === 'clients' && <ClientsTab />}
         {tab === 'hours' && <TimesheetView mode="owner" />}
         {tab === 'money' && <MoneyTab />}

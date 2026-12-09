@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BookingForm } from '@/components/booking/booking-form';
+import { RequestList, type RequestRow } from '@/components/booking/request-list';
 import { JobList } from '@/components/job-list';
 import { InvoiceList, QuoteList } from '@/components/money/document-list';
 import { Button, Chips, ErrorText, Heading, Loading, Screen } from '@/components/ui';
@@ -10,13 +12,14 @@ import { useAuth } from '@/lib/auth';
 import { addDays, startOfToday } from '@/lib/format';
 import { fetchJobsBetween } from '@/lib/jobs';
 import { supabase } from '@/lib/supabase';
-import type { Invoice, Quote } from '@/lib/types';
+import type { Invoice, Property, Quote } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
-type Tab = 'cleanings' | 'quotes' | 'invoices';
+type Tab = 'cleanings' | 'book' | 'quotes' | 'invoices';
 
 const TABS = [
   { value: 'cleanings', label: 'Cleanings' },
+  { value: 'book', label: 'Book' },
   { value: 'quotes', label: 'Quotes' },
   { value: 'invoices', label: 'Invoices' },
 ] as const;
@@ -31,6 +34,7 @@ export default function ClientHome() {
       </View>
       <View style={styles.flex}>
         {tab === 'cleanings' && <Cleanings />}
+        {tab === 'book' && <Book />}
         {tab === 'quotes' && <Quotes />}
         {tab === 'invoices' && <Invoices />}
       </View>
@@ -66,6 +70,42 @@ function Cleanings() {
         </>
       )}
       <Button title="Sign out" variant="secondary" onPress={signOut} />
+    </Screen>
+  );
+}
+
+function Book() {
+  const [showForm, setShowForm] = useState(false);
+  // RLS: a client sees only their own requests and properties.
+  const { data, error, loading, reload } = useLoad(async () => {
+    const [requests, properties] = await Promise.all([
+      supabase.from('booking_requests').select('*, property:properties(label, address)').order('created_at', { ascending: false }),
+      supabase.from('properties').select('id, label, address').order('created_at'),
+    ]);
+    return {
+      requests: must(requests) as RequestRow[],
+      properties: must(properties) as Pick<Property, 'id' | 'label' | 'address'>[],
+    };
+  }, []);
+
+  return (
+    <Screen refreshing={loading} onRefresh={reload}>
+      <ErrorText>{error}</ErrorText>
+      {!data && loading ? <Loading /> : null}
+      {data && showForm ? (
+        <BookingForm
+          properties={data.properties}
+          onSubmitted={async () => {
+            setShowForm(false);
+            await reload();
+          }}
+          onCancel={() => setShowForm(false)}
+        />
+      ) : (
+        <Button title="Request a cleaning" onPress={() => setShowForm(true)} />
+      )}
+      <Heading>Your requests</Heading>
+      {data && <RequestList requests={data.requests} mode="requester" emptyText="No requests yet." onChanged={reload} />}
     </Screen>
   );
 }

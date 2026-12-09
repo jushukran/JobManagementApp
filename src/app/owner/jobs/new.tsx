@@ -10,15 +10,24 @@ import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 
 export default function NewJob() {
-  const params = useLocalSearchParams<{ propertyId?: string }>();
+  // requestId and the prefill values come from a booking request (owner/requests/[id]).
+  const params = useLocalSearchParams<{
+    propertyId?: string;
+    requestId?: string;
+    date?: string;
+    time?: string;
+    title?: string;
+    notes?: string;
+  }>();
   const [propertyId, setPropertyId] = useState<string | null>(params.propertyId ?? null);
-  const [title, setTitle] = useState('Standard clean');
-  const [date, setDate] = useState(localDateKey(new Date()));
-  const [time, setTime] = useState('09:00');
+  const [title, setTitle] = useState(params.title || 'Standard clean');
+  const [date, setDate] = useState(params.date || localDateKey(new Date()));
+  const [time, setTime] = useState(params.time || '09:00');
   const [duration, setDuration] = useState<number>(120);
   const [cleanerIds, setCleanerIds] = useState<string[]>([]);
   const [templateId, setTemplateId] = useState<string | null>(null);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(params.notes ?? '');
+  const [createdJobId, setCreatedJobId] = useState<string | null>(null);
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +52,30 @@ export default function NewJob() {
       p_template_id: templateId,
       p_price_cents: priceCents,
     });
-    setBusy(false);
     if (error) {
+      setBusy(false);
       console.error('[jobs] create_job failed', error);
       setError(error.message);
       return;
     }
+    if (params.requestId) {
+      const { error: closeError } = await supabase.rpc('close_request', {
+        p_request_id: params.requestId,
+        p_outcome: 'scheduled',
+        p_response: null,
+        p_job_id: jobId,
+        p_recurrence_id: null,
+      });
+      if (closeError) {
+        // The job exists; don't let a retry create a second one.
+        console.error('[jobs] closing the booking request failed', closeError);
+        setBusy(false);
+        setCreatedJobId(jobId as string);
+        setError(`Job created, but the request wasn't marked booked: ${closeError.message}. Link the job from the request.`);
+        return;
+      }
+    }
+    setBusy(false);
     router.replace(`/job/${jobId}`);
   }
 
@@ -117,7 +144,11 @@ export default function NewJob() {
       />
       <Field label="Notes for the cleaner" value={notes} onChangeText={setNotes} multiline />
       <ErrorText>{error}</ErrorText>
-      <Button title="Create job" disabled={!start || !propertyId || priceInvalid} busy={busy} onPress={save} />
+      {createdJobId ? (
+        <Button title="Open the job" onPress={() => router.replace(`/job/${createdJobId}`)} />
+      ) : (
+        <Button title="Create job" disabled={!start || !propertyId || priceInvalid} busy={busy} onPress={save} />
+      )}
     </Screen>
   );
 }

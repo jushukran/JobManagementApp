@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { JobList } from '@/components/job-list';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Chips, ErrorText, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chips, ErrorText, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { addDays, localDateKey, startOfToday } from '@/lib/format';
 import { fetchJobsBetween } from '@/lib/jobs';
@@ -20,7 +20,7 @@ const RANGES = [
 /** How far ahead recurring schedules are turned into real jobs. */
 const GENERATE_WEEKS = 8;
 
-export function ScheduleTab() {
+export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) {
   const [days, setDays] = useState<number>(7);
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -30,6 +30,14 @@ export function ScheduleTab() {
     () => fetchJobsBetween(startOfToday(), addDays(startOfToday(), days)),
     [days],
   );
+  const requests = useLoad(async () => {
+    const { count, error } = await supabase
+      .from('booking_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'new');
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  }, []);
 
   async function generate() {
     setGenerating(true);
@@ -51,6 +59,17 @@ export function ScheduleTab() {
 
   return (
     <Screen refreshing={loading} onRefresh={reload}>
+      {requests.data ? (
+        <Card onPress={onOpenRequests}>
+          <ThemedText type="smallBold" themeColor="warning">
+            {requests.data} new booking request{requests.data === 1 ? '' : 's'}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Tap to review
+          </ThemedText>
+        </Card>
+      ) : null}
+      <ErrorText>{requests.error}</ErrorText>
       <Chips options={RANGES} value={days} onChange={setDays} />
       <View style={styles.actions}>
         <View style={styles.flex}>

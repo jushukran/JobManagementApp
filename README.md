@@ -10,7 +10,20 @@ backed by Supabase (Postgres, logins, row-level security).
 for anything the owner should review, before/after/issue photos.
 **Phase 3:** quotes and invoices with HST, manual and Stripe card payments, contractor agreements that cleaners
 sign in the app, contractor pay statements from checked-in hours.
-**Next:** Phase 4 client booking portal (booking requests).
+**Phase 4:** booking portal. Clients request cleanings and changes to booked jobs; new customers can sign up
+and request a cleaning before they're a client; the owner answers from a Requests inbox.
+
+## Booking requests
+
+- **Clients** (Book tab): request a cleaning at one of their properties or a new address, choose the service,
+  one-time or recurring, a preferred date and time of day. On an upcoming job they can **Request a change**.
+- **New customers**: anyone who signs up without a client record can request a cleaning from the waiting
+  screen (address, name, phone). Up to 3 open requests per person.
+- **Owner** (Requests tab, plus a banner on Schedule): for a new customer, **Create client** turns the request
+  into a client and property and gives them client access. Then send a quote, book a one-off job, set up the
+  recurring schedule, or link a job you already booked; all forms are prefilled from the request. Declining
+  needs a short reason, which the customer sees.
+- Requests are only requests: nothing is booked until you create the job or schedule.
 
 ## How check-in works
 
@@ -50,7 +63,7 @@ sign in the app, contractor pay statements from checked-in hours.
 | Owner | First account ever created | Everything |
 | Cleaner | Owner sets it in **Team** | See jobs they're assigned to, check in/out at the property, tick checklist items, add photos, see their own hours |
 | Client | Signing up with the email on their client record | See their own properties, jobs, checklists and job photos; accept quotes; see and pay invoices |
-| Pending | Any other signup | Nothing until the owner assigns a role |
+| Pending | Any other signup | Request a cleaning (as a new customer); nothing else until the owner converts them or gives them a role |
 
 These rules live in the database (`supabase/migrations/`), not just the app, so they hold even if someone calls the API directly.
 
@@ -102,7 +115,7 @@ Payments are recorded only by the webhook, after Stripe confirms them; repeats a
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 226 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 283 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

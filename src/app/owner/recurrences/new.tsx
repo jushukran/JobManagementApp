@@ -20,13 +20,26 @@ const FREQS = [
 const GENERATE_DAYS = 56;
 
 export default function NewRecurrence() {
-  const { propertyId } = useLocalSearchParams<{ propertyId: string }>();
-  const [title, setTitle] = useState('Standard clean');
-  const [freq, setFreq] = useState<RecurrenceFreq>('weekly');
-  const [weekday, setWeekday] = useState<number>(new Date().getDay());
+  // requestId and the prefill values come from a booking request (owner/requests/[id]).
+  const params = useLocalSearchParams<{
+    propertyId: string;
+    requestId?: string;
+    freq?: RecurrenceFreq;
+    startDate?: string;
+    time?: string;
+    title?: string;
+  }>();
+  const { propertyId } = params;
+  const requestedStart = params.startDate && isValidDate(params.startDate) ? params.startDate : null;
+  const [title, setTitle] = useState(params.title || 'Standard clean');
+  const [freq, setFreq] = useState<RecurrenceFreq>(params.freq ?? 'weekly');
+  const [weekday, setWeekday] = useState<number>(
+    requestedStart ? new Date(`${requestedStart}T12:00:00`).getDay() : new Date().getDay(),
+  );
   const [dayOfMonth, setDayOfMonth] = useState('1');
-  const [startDate, setStartDate] = useState(localDateKey(new Date()));
-  const [time, setTime] = useState('09:00');
+  const [startDate, setStartDate] = useState(requestedStart ?? localDateKey(new Date()));
+  const [time, setTime] = useState(params.time || '09:00');
+  const [savedId, setSavedId] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(120);
   const [cleanerId, setCleanerId] = useState<string | null>(null);
   const [templateId, setTemplateId] = useState<string | null>(null);
@@ -45,7 +58,7 @@ export default function NewRecurrence() {
   async function save() {
     setBusy(true);
     setError(null);
-    const { error } = await supabase.from('recurrences').insert({
+    const { data: saved, error } = await supabase.from('recurrences').insert({
       property_id: propertyId,
       title: title.trim() || 'Clean',
       freq,
@@ -57,21 +70,40 @@ export default function NewRecurrence() {
       default_cleaner_id: cleanerId,
       checklist_template_id: templateId,
       price_cents: priceCents,
-    });
+    }).select('id').single();
     if (error) {
       console.error('[recurrences] create failed', error);
       setError(error.message);
       setBusy(false);
       return;
     }
+    // From here the schedule exists; a retry must not save it twice.
+    setSavedId(saved.id);
+    const problems: string[] = [];
     // Put the new schedule's jobs on the calendar straight away.
     const { error: genError } = await supabase.rpc('generate_recurring_jobs', {
       p_until: localDateKey(addDays(startOfToday(), GENERATE_DAYS)),
     });
-    setBusy(false);
     if (genError) {
       console.error('[recurrences] generate_recurring_jobs failed', genError);
-      setError(`Schedule saved, but jobs weren't generated: ${genError.message}. Use “Fill next 8 weeks” on the schedule.`);
+      problems.push(`jobs weren't generated (${genError.message}); use “Fill next 8 weeks” on the schedule`);
+    }
+    if (params.requestId) {
+      const { error: closeError } = await supabase.rpc('close_request', {
+        p_request_id: params.requestId,
+        p_outcome: 'scheduled',
+        p_response: null,
+        p_job_id: null,
+        p_recurrence_id: saved.id,
+      });
+      if (closeError) {
+        console.error('[recurrences] closing the booking request failed', closeError);
+        problems.push(`the request wasn't marked booked (${closeError.message})`);
+      }
+    }
+    setBusy(false);
+    if (problems.length) {
+      setError(`Schedule saved, but ${problems.join(' and ')}.`);
       return;
     }
     router.back();
@@ -142,7 +174,11 @@ export default function NewRecurrence() {
       />
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Save schedule" disabled={!valid || !propertyId} busy={busy} onPress={save} />
+      {savedId ? (
+        <Button title="Done" onPress={() => router.back()} />
+      ) : (
+        <Button title="Save schedule" disabled={!valid || !propertyId} busy={busy} onPress={save} />
+      )}
     </Screen>
   );
 }
