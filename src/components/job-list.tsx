@@ -28,6 +28,7 @@ export function JobList({ jobs, showCleaners, emptyText }: Props) {
         const header = i === 0 || key !== dayKeys[i - 1];
         const cleaners = job.job_assignments.map((a) => displayName(a.cleaner));
         const dim = job.status === 'cancelled' || job.status === 'completed';
+        const short = cleaners.length < job.cleaners_needed;
         return (
           <Fragment key={job.id}>
             {header && <Heading>{key === todayKey ? `Today · ${formatDay(job.scheduled_start)}` : formatDay(job.scheduled_start)}</Heading>}
@@ -56,9 +57,10 @@ export function JobList({ jobs, showCleaners, emptyText }: Props) {
                   </View>
                   {showCleaners && (
                     <View style={styles.meta}>
-                      <Icon name="users" size={14} color={cleaners.length ? theme.textSecondary : theme.warning} />
-                      <ThemedText type="small" themeColor={cleaners.length ? 'textSecondary' : 'warning'} style={styles.flex}>
+                      <Icon name="users" size={14} color={short && !dim ? theme.warning : theme.textSecondary} />
+                      <ThemedText type="small" themeColor={short && !dim ? 'warning' : 'textSecondary'} style={styles.flex}>
                         {cleaners.length ? cleaners.join(', ') : 'No cleaner assigned'}
+                        {job.cleaners_needed > 1 ? ` · ${cleaners.length} of ${job.cleaners_needed}` : ''}
                       </ThemedText>
                     </View>
                   )}

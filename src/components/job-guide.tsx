@@ -9,8 +9,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { JobListRow } from '@/lib/jobs';
 import { ISSUE_OPTIONS, KIND_LABEL } from '@/lib/property-info';
+import { formatTime } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import type { IssueKind } from '@/lib/types';
+import { must, useLoad } from '@/lib/use-load';
 
 // ───────────────────────── Directions ─────────────────────────
 
@@ -180,6 +182,59 @@ export function FromTheClient({ job }: { job: JobListRow }) {
       ) : null}
       {instructions ? <ThemedText type="small">{instructions}</ThemedText> : null}
     </View>
+  );
+}
+
+// ───────────────────────── Buddy shifts ─────────────────────────
+
+type Teammate = { cleaner_id: string; name: string; on_clock_since: string | null; last_check_out: string | null };
+
+/** Who else is on this job and whether they've arrived (job_team: names and times only). */
+export function TeamOnJob({ jobId, me }: { jobId: string; me: string }) {
+  const theme = useTheme();
+  const { data, error } = useLoad(
+    async () => must(await supabase.rpc('job_team', { p_job_id: jobId })) as Teammate[],
+    [jobId],
+  );
+  const others = (data ?? []).filter((t) => t.cleaner_id !== me);
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return null;
+  return (
+    <Card>
+      <View style={styles.line}>
+        <Icon name="users" size={18} color={theme.tint} />
+        <ThemedText type="smallBold" style={styles.title}>
+          Working with
+        </ThemedText>
+      </View>
+      {others.length === 0 ? (
+        <ThemedText type="small" themeColor="warning">
+          No teammate assigned yet. The office knows this job needs more than one cleaner.
+        </ThemedText>
+      ) : (
+        others.map((t) => (
+          <View key={t.cleaner_id} style={styles.line}>
+            <View
+              style={[
+                styles.dot,
+                { backgroundColor: t.on_clock_since ? theme.success : t.last_check_out ? theme.textSecondary : theme.warning },
+              ]}
+            />
+            <ThemedText type="small" style={styles.flex}>
+              <ThemedText type="smallBold">{t.name}</ThemedText>
+              {t.on_clock_since
+                ? ` · on the clock since ${formatTime(t.on_clock_since)}`
+                : t.last_check_out
+                  ? ` · checked out at ${formatTime(t.last_check_out)}`
+                  : ' · not checked in yet'}
+            </ThemedText>
+          </View>
+        ))
+      )}
+      <ThemedText type="small" themeColor="textSecondary">
+        The job is completed when the last of you checks out.
+      </ThemedText>
+    </Card>
   );
 }
 
@@ -372,6 +427,7 @@ const styles = StyleSheet.create({
   lineIcon: { paddingTop: 2 },
   guide: { gap: 2, marginTop: Spacing.one },
   fromClient: { borderRadius: Radius.md, padding: 14, gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   choice: { borderWidth: 1.5, borderRadius: 14, padding: 14 },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(4, 33, 68, 0.4)' },
   sheet: {

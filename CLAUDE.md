@@ -52,7 +52,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (364 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (383 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -104,6 +104,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - Household (pets/children) lives on properties and booking_requests; clients write it only via
   `set_property_household` / `set_request_household`. When a request gets its property, answers the property
   lacks are copied by trigger (never overwritten).
+- Buddy shifts: `jobs.cleaners_needed`; `check_out(p_complete)` completes only when no other cleaner on the job is
+  still checked in (returns `waiting_for`), and a cleaner's `set_job_status('completed')` is refused meanwhile; the
+  owner can always complete. Cleaners see teammates only via `job_team()` (names and times, no contact details).
 - Recurring job times are wall-clock in `America/Toronto` (DST-correct); one-off jobs use device local time.
 - Checklists are copied onto jobs; editing a template never changes existing jobs.
 

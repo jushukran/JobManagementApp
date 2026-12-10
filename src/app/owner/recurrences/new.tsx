@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { DURATIONS, fetchJobOptions } from '@/components/owner/job-options';
+import { CLEANERS_NEEDED, DURATIONS, fetchJobOptions } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { addDays, isValidDate, isValidTime, localDateKey, startOfToday, WEEKDAYS } from '@/lib/format';
@@ -42,6 +42,8 @@ export default function NewRecurrence() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(120);
   const [cleanerId, setCleanerId] = useState<string | null>(null);
+  const [buddyId, setBuddyId] = useState<string | null>(null);
+  const [needed, setNeeded] = useState<number>(1);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,6 +70,8 @@ export default function NewRecurrence() {
       start_time: time.length === 4 ? `0${time}` : time,
       duration_min: duration,
       default_cleaner_id: cleanerId,
+      buddy_cleaner_id: needed > 1 && buddyId && buddyId !== cleanerId ? buddyId : null,
+      cleaners_needed: needed,
       checklist_template_id: templateId,
       price_cents: priceCents,
     }).select('id').single();
@@ -150,11 +154,29 @@ export default function NewRecurrence() {
       <Heading>Duration</Heading>
       <Chips options={DURATIONS} value={duration} onChange={setDuration} />
 
-      <Heading>Default cleaner</Heading>
+      <Heading>Cleaners</Heading>
+      <Chips options={CLEANERS_NEEDED} value={needed} onChange={setNeeded} />
       {cleaners.length === 0 ? (
         <Empty>No cleaners yet. You can assign them job by job later.</Empty>
       ) : (
-        <Chips options={[{ value: '', label: 'None' }, ...cleaners]} value={cleanerId ?? ''} onChange={(v) => setCleanerId(v || null)} />
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Default cleaner
+          </ThemedText>
+          <Chips options={[{ value: '', label: 'None' }, ...cleaners]} value={cleanerId ?? ''} onChange={(v) => setCleanerId(v || null)} />
+          {needed > 1 ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                Buddy (second cleaner)
+              </ThemedText>
+              <Chips
+                options={[{ value: '', label: 'None' }, ...cleaners.filter((c) => c.value !== cleanerId)]}
+                value={buddyId ?? ''}
+                onChange={(v) => setBuddyId(v || null)}
+              />
+            </>
+          ) : null}
+        </>
       )}
 
       <Heading>Checklist</Heading>

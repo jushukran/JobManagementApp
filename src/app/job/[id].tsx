@@ -5,7 +5,8 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { ChangeRequest } from '@/components/booking/change-request';
 import { CheckInPanel } from '@/components/check-in-panel';
 import { petWarnings } from '@/components/household';
-import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem } from '@/components/job-guide';
+import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem, TeamOnJob } from '@/components/job-guide';
+import { CLEANERS_NEEDED } from '@/components/owner/job-options';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Icon, Loading, Notice, Screen, StatusBadge, type IconName } from '@/components/ui';
@@ -136,6 +137,7 @@ export default function JobDetail() {
       )}
 
       {isCleaner && canWork ? <BeforeYouGo job={job} officePhone={data.officePhone} /> : null}
+      {isCleaner && canWork && job.cleaners_needed > 1 ? <TeamOnJob jobId={job.id} me={profile!.id} /> : null}
       {isCleaner || isOwner ? <FromTheClient job={job} /> : null}
       {profile?.role === 'client' ? <ClientNotesEditor job={job} onSaved={reload} /> : null}
 
@@ -304,7 +306,14 @@ export default function JobDetail() {
             </>
           )}
 
-          <Heading>Cleaners</Heading>
+          <Heading>Cleaners · {assignedIds.size} of {job.cleaners_needed}</Heading>
+          <Chips
+            options={CLEANERS_NEEDED}
+            value={job.cleaners_needed}
+            onChange={(n) =>
+              run('needed', () => supabase.from('jobs').update({ cleaners_needed: n }).eq('id', job.id))
+            }
+          />
           {data.cleaners.length === 0 ? (
             <Empty icon="users">No cleaners yet. Give someone the cleaner role from the Team tab.</Empty>
           ) : (

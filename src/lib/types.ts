@@ -97,6 +97,9 @@ export type Recurrence = {
   price_cents: number | null;
   checklist_template_id: string | null;
   default_cleaner_id: string | null;
+  /** Second default cleaner for buddy shifts; generate_recurring_jobs assigns both. */
+  buddy_cleaner_id: string | null;
+  cleaners_needed: number;
   active: boolean;
   created_at: string;
 };
@@ -116,6 +119,8 @@ export type Job = {
   price_cents: number | null;
   /** Written by the client through set_job_client_note until the visit starts. */
   client_note: string | null;
+  /** Buddy shifts: how many cleaners this visit needs (default 1). */
+  cleaners_needed: number;
   created_at: string;
 };
 
@@ -169,7 +174,15 @@ export type JobPhoto = {
 
 /** What check_in / check_out return. Refusals are values, not errors. */
 export type ClockResult =
-  | { ok: true; entry_id: string; distance_m: number | null; within: boolean | null; completed?: boolean }
+  | {
+      ok: true;
+      entry_id: string;
+      distance_m: number | null;
+      within: boolean | null;
+      completed?: boolean;
+      /** Buddy shifts: teammates still checked in, when completion had to wait for them. */
+      waiting_for?: string | null;
+    }
   | { ok: false; reason: 'outside_geofence'; distance_m: number; geofence_m: number }
   | { ok: false; reason: 'checked_in_elsewhere'; job_id: string }
   | {

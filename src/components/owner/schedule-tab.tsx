@@ -75,7 +75,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
     data?.filter(
       (j) =>
         j.status !== 'cancelled' &&
-        j.job_assignments.length === 0 &&
+        j.job_assignments.length < j.cleaners_needed &&
         localDateKey(new Date(j.scheduled_start)) >= todayKey,
     ).length ?? 0;
 
@@ -116,7 +116,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
       <ErrorText>{error ?? actionError}</ErrorText>
       {unassigned > 0 ? (
         <ThemedText type="small" themeColor="warning">
-          {unassigned} upcoming job{unassigned === 1 ? '' : 's'} with no cleaner assigned.
+          {unassigned} upcoming job{unassigned === 1 ? '' : 's'} short of cleaners.
         </ThemedText>
       ) : null}
       {data ? (

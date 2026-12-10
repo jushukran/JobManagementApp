@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { fetchJobOptions, DURATIONS } from '@/components/owner/job-options';
+import { CLEANERS_NEEDED, fetchJobOptions, DURATIONS } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
 import { petWarnings } from '@/components/household';
 import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Notice, Screen } from '@/components/ui';
@@ -26,6 +26,7 @@ export default function NewJob() {
   const [time, setTime] = useState(params.time || '09:00');
   const [duration, setDuration] = useState<number>(120);
   const [cleanerIds, setCleanerIds] = useState<string[]>([]);
+  const [needed, setNeeded] = useState<number>(1);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [notes, setNotes] = useState(params.notes ?? '');
   const [createdJobId, setCreatedJobId] = useState<string | null>(null);
@@ -58,6 +59,11 @@ export default function NewJob() {
       console.error('[jobs] create_job failed', error);
       setError(error.message);
       return;
+    }
+    if (needed > 1) {
+      const { error: neededError } = await supabase.from('jobs').update({ cleaners_needed: needed }).eq('id', jobId as string);
+      // The job exists; the head count can be fixed on the job page.
+      if (neededError) console.error('[jobs] setting cleaners needed failed', neededError);
     }
     if (params.requestId) {
       const { error: closeError } = await supabase.rpc('close_request', {
@@ -112,6 +118,12 @@ export default function NewJob() {
       <Chips options={DURATIONS} value={duration} onChange={setDuration} />
 
       <Heading>Cleaners</Heading>
+      <Chips options={CLEANERS_NEEDED} value={needed} onChange={setNeeded} />
+      {cleanerIds.length > 0 && cleanerIds.length < needed ? (
+        <ThemedText type="small" themeColor="warning">
+          {cleanerIds.length} of {needed} cleaners chosen. You can add the rest later.
+        </ThemedText>
+      ) : null}
       {cleaners.length === 0 ? (
         <Empty>No cleaners yet. You can assign one later.</Empty>
       ) : (

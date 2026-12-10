@@ -84,10 +84,14 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
       setNeedsNote(null);
       setChoice(null);
       setOther('');
-      setInfo(
+      const where =
         result.within === null
           ? `${action.kind === 'in' ? 'Checked in' : 'Checked out'}. This location couldn't be verified.`
-          : `${action.kind === 'in' ? 'Checked in' : 'Checked out'} ${formatDistance(result.distance_m)} from the property.`,
+          : `${action.kind === 'in' ? 'Checked in' : 'Checked out'} ${formatDistance(result.distance_m)} from the property.`;
+      setInfo(
+        result.waiting_for
+          ? `${where} The job will be completed when ${result.waiting_for} checks out.`
+          : where,
       );
       await onChanged();
       return;
