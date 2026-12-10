@@ -3,11 +3,20 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Button, Icon, type Tone } from '@/components/ui';
+import { Badge, Button, ErrorText, Icon, type Tone } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 import type { UserRole } from '@/lib/types';
+
+/** What deleting means for each role; mirrors delete_my_account in the account-deletion migration. */
+const DELETE_EFFECT: Record<Exclude<UserRole, 'owner'>, string> = {
+  cleaner:
+    "Your login, email and phone number are deleted and you're taken off upcoming jobs. If you've worked any jobs, your name, hours, pay statements and signed agreement are kept, because the business must keep payroll records.",
+  client: 'Your login is deleted. Your cleaning history, quotes and invoices stay with the business as its records.',
+  pending: 'Your login and any requests you sent are deleted.',
+};
 
 const ROLE: Record<UserRole, { label: string; tone: Tone }> = {
   owner: { label: 'Owner', tone: 'info' },
@@ -28,10 +37,37 @@ export function AccountButton() {
   const { profile, session, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const email = profile?.email ?? session?.user.email ?? '';
   const name = profile?.full_name?.trim() || email;
-  const role = ROLE[profile?.role ?? 'pending'];
+  const roleKey = profile?.role ?? 'pending';
+  const role = ROLE[roleKey];
+
+  function close() {
+    setOpen(false);
+    setConfirming(false);
+    setDeleteError(null);
+  }
+
+  async function deleteAccount() {
+    setDeleting(true);
+    setDeleteError(null);
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) {
+      console.error('[account] delete_my_account failed', error);
+      setDeleteError(error.message);
+      setDeleting(false);
+      return;
+    }
+    // The server already revoked every session, so only clear this device's copy.
+    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' });
+    if (signOutError) console.error('[account] local sign-out after deletion failed', signOutError);
+    setDeleting(false);
+    close();
+  }
 
   return (
     <>
@@ -47,8 +83,8 @@ export function AccountButton() {
         <Icon name="chevron-down" size={16} color={theme.onHeader} />
       </Pressable>
 
-      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Close account menu" style={styles.overlay} onPress={() => setOpen(false)}>
+      <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
+        <Pressable accessibilityLabel="Close account menu" style={styles.overlay} onPress={close}>
           <Pressable
             onPress={() => {}}
             style={[
@@ -79,18 +115,46 @@ export function AccountButton() {
               Signed in as
             </ThemedText>
             <Badge label={role.label} tone={role.tone} />
-            <Button
-              title="Sign out"
-              icon="log-out"
-              variant="secondary"
-              busy={busy}
-              onPress={async () => {
-                setBusy(true);
-                await signOut();
-                setBusy(false);
-                setOpen(false);
-              }}
-            />
+            {confirming && roleKey !== 'owner' ? (
+              <>
+                <ThemedText type="smallBold" style={styles.name}>
+                  Delete your account?
+                </ThemedText>
+                <ThemedText type="small">{DELETE_EFFECT[roleKey]}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  This can&apos;t be undone.
+                </ThemedText>
+                <ErrorText>{deleteError}</ErrorText>
+                <Button title="Delete my account" icon="trash-2" variant="danger" busy={deleting} onPress={deleteAccount} />
+                <Button title="Keep my account" variant="secondary" disabled={deleting} onPress={() => setConfirming(false)} />
+              </>
+            ) : (
+              <>
+                <Button
+                  title="Sign out"
+                  icon="log-out"
+                  variant="secondary"
+                  busy={busy}
+                  onPress={async () => {
+                    setBusy(true);
+                    await signOut();
+                    setBusy(false);
+                    close();
+                  }}
+                />
+                {roleKey === 'owner' ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    The business owner account can&apos;t be deleted from the app.
+                  </ThemedText>
+                ) : (
+                  <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={styles.deleteLink}>
+                    <ThemedText type="small" style={{ color: theme.danger }}>
+                      Delete my account
+                    </ThemedText>
+                  </Pressable>
+                )}
+              </>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
@@ -131,4 +195,5 @@ const styles = StyleSheet.create({
   avatarLarge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarLargeText: { fontSize: 16, fontWeight: 800 },
   name: { fontSize: 16, lineHeight: 22 },
+  deleteLink: { alignSelf: 'center', paddingVertical: 4 },
 });

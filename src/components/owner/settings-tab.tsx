@@ -165,7 +165,7 @@ function Agreement() {
     const [current, signatures, cleaners] = await Promise.all([
       supabase.from('contractor_agreements').select('*').order('version', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('agreement_acceptances').select('agreement_id, cleaner_id'),
-      supabase.from('profiles').select('id').eq('role', 'cleaner'),
+      supabase.from('profiles').select('id').eq('role', 'cleaner').is('deactivated_at', null),
     ]);
     const agreement = must(current) as ContractorAgreement | null;
     const signed = (must(signatures) as { agreement_id: string; cleaner_id: string }[]).filter(

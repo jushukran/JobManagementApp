@@ -12,6 +12,8 @@ export type Profile = {
   role: UserRole;
   hourly_rate_cents: number | null;
   created_at: string;
+  /** Set when a cleaner with work records deleted their account: login gone, records kept. */
+  deactivated_at: string | null;
 };
 
 export type Client = {

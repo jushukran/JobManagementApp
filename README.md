@@ -115,7 +115,7 @@ Payments are recorded only by the webhook, after Stripe confirms them; repeats a
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 285 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 315 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

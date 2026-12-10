@@ -44,7 +44,7 @@ export default function JobDetail() {
       supabase.from('jobs').select(JOB_LIST_SELECT).eq('id', id).single(),
       supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
       isOwner
-        ? supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').order('full_name')
+        ? supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').is('deactivated_at', null).order('full_name')
         : Promise.resolve({ data: [], error: null }),
       isOwner
         ? supabase.from('checklist_templates').select('*').order('name')

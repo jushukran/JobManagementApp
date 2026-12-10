@@ -13,7 +13,7 @@ import { formatHours, startOfWeek } from '@/lib/timesheet';
 import type { PayPreview, Profile } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
-type Cleaner = Pick<Profile, 'id' | 'full_name' | 'email' | 'hourly_rate_cents'>;
+type Cleaner = Pick<Profile, 'id' | 'full_name' | 'email' | 'hourly_rate_cents' | 'deactivated_at'>;
 
 const PRESETS = [
   { value: 'last-week', label: 'Last week' },
@@ -41,7 +41,7 @@ export default function NewPayStatement() {
   const cleaners = useLoad(
     async () =>
       must(
-        await supabase.from('profiles').select('id, full_name, email, hourly_rate_cents').eq('role', 'cleaner').order('full_name'),
+        await supabase.from('profiles').select('id, full_name, email, hourly_rate_cents, deactivated_at').eq('role', 'cleaner').order('full_name'),
       ) as Cleaner[],
     [],
   );
@@ -93,7 +93,7 @@ export default function NewPayStatement() {
       <Chips
         options={cleaners.data.map((c) => ({
           value: c.id,
-          label: `${displayName(c)}${c.hourly_rate_cents == null ? ' · no rate' : ` · ${formatMoney(c.hourly_rate_cents)}/h`}`,
+          label: `${displayName(c)}${c.hourly_rate_cents == null ? ' · no rate' : ` · ${formatMoney(c.hourly_rate_cents)}/h`}${c.deactivated_at ? ' · account deleted' : ''}`,
         }))}
         value={cleanerId}
         onChange={(v) => {

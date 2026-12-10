@@ -8,7 +8,7 @@ export type PropertyOption = { id: string; label: string; address: string; clien
 /** Choices the job and recurrence forms offer: cleaners, checklist templates and properties. */
 export async function fetchJobOptions() {
   const [cleaners, templates, properties] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').order('full_name'),
+    supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').is('deactivated_at', null).order('full_name'),
     supabase.from('checklist_templates').select('*').order('name'),
     supabase.from('properties').select('id, label, address, client:clients(name)').order('address'),
   ]);

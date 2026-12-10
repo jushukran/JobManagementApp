@@ -52,7 +52,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (285 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (315 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -92,6 +92,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - Owner edits to time entries are stamped (`edited_by/edited_at`) by trigger; GPS columns are never overwritten.
 - Recurrence `weekday` uses Postgres `dow` (0 = Sunday), same as JS `Date.getDay()`.
 - `generate_recurring_jobs` is idempotent via unique `(recurrence_id, occurrence_date)`.
+- Users may edit only their own `full_name` and `phone` (`guard_profile_role`); rate, email, role and
+  `deactivated_at` are owner-only. `delete_my_account` (App Store 5.1.1(v)) hard-deletes users with no work
+  records and deactivates cleaners who have time entries, signed agreements or pay statements (records kept).
+  Owner can't delete themselves. Deactivated cleaners are hidden from assignment pickers, shown in Team.
 - Recurring job times are wall-clock in `America/Toronto` (DST-correct); one-off jobs use device local time.
 - Checklists are copied onto jobs; editing a template never changes existing jobs.
 

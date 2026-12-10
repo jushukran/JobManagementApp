@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
+import { formatDay } from '@/lib/format';
 import { displayName } from '@/lib/jobs';
 import { centsToInput, formatMoney, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -48,7 +49,8 @@ export function TeamTab() {
   }
 
   const pending = profiles?.filter((p) => p.role === 'pending') ?? [];
-  const cleaners = profiles?.filter((p) => p.role === 'cleaner') ?? [];
+  const cleaners = profiles?.filter((p) => p.role === 'cleaner' && !p.deactivated_at) ?? [];
+  const former = profiles?.filter((p) => p.role === 'cleaner' && p.deactivated_at) ?? [];
   const others = profiles?.filter((p) => p.role === 'owner' || p.role === 'client') ?? [];
 
   const editable = (p: Profile) => (
@@ -86,6 +88,21 @@ export function TeamTab() {
 
       <Heading>Cleaners</Heading>
       {cleaners.length === 0 ? <Empty>No cleaners yet.</Empty> : cleaners.map(editable)}
+
+      {former.length > 0 ? (
+        <>
+          <Heading>Former cleaners</Heading>
+          {former.map((p) => (
+            <Card key={p.id}>
+              <ThemedText>{displayName(p)}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Deleted their account {formatDay(p.deactivated_at!)}. Their hours and pay records are kept; you can
+                still pay outstanding hours.
+              </ThemedText>
+            </Card>
+          ))}
+        </>
+      ) : null}
 
       <Heading>Owner and clients</Heading>
       {others.map((p) => (

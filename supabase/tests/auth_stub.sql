@@ -8,7 +8,20 @@ create schema auth;
 create table auth.users (
   id                  uuid primary key default gen_random_uuid(),
   email               text,
+  phone               text,
+  encrypted_password  text,
+  banned_until        timestamptz,
   raw_user_meta_data  jsonb default '{}'::jsonb
+);
+-- Sign-in sessions; Supabase keys refresh tokens by user id as text.
+create table auth.sessions (
+  id       uuid primary key default gen_random_uuid(),
+  user_id  uuid not null references auth.users (id) on delete cascade
+);
+create table auth.refresh_tokens (
+  id          bigserial primary key,
+  user_id     varchar(255),
+  session_id  uuid references auth.sessions (id) on delete cascade
 );
 
 -- Supabase reads the caller's id from the JWT; tests set it with set_config('request.jwt.claim.sub', …).
