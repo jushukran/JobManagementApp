@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Handbook } from '@/components/handbook';
 import { ChecklistsTab } from '@/components/owner/checklists-tab';
 import { ClientsTab } from '@/components/owner/clients-tab';
+import { InsightsTab } from '@/components/owner/insights-tab';
 import { MoneyTab } from '@/components/owner/money-tab';
 import { RequestsTab } from '@/components/owner/requests-tab';
 import { ScheduleTab } from '@/components/owner/schedule-tab';
@@ -19,9 +20,10 @@ import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 
 type MainTab = 'schedule' | 'requests' | 'clients' | 'money' | 'more';
-type MoreTab = 'hours' | 'team' | 'checklists' | 'handbook' | 'settings';
+type MoreTab = 'insights' | 'hours' | 'team' | 'checklists' | 'handbook' | 'settings';
 
 const MORE: readonly { value: MoreTab; label: string; icon: IconName; detail: string }[] = [
+  { value: 'insights', label: 'Insights', icon: 'chart-column', detail: 'Revenue, profit drivers, jobs and cleaners' },
   { value: 'hours', label: 'Hours', icon: 'clock', detail: 'Check-ins, timesheets and corrections' },
   { value: 'team', label: 'Team', icon: 'users-round', detail: 'Cleaners, roles and pay rates' },
   { value: 'checklists', label: 'Checklists', icon: 'list-checks', detail: 'Reusable cleaning checklists' },
@@ -82,6 +84,7 @@ export default function OwnerHome() {
         {tab === 'clients' && <ClientsTab />}
         {tab === 'money' && <MoneyTab />}
         {tab === 'more' && !more && <MoreMenu onOpen={setMore} />}
+        {tab === 'more' && more === 'insights' && <InsightsTab />}
         {tab === 'more' && more === 'hours' && <TimesheetView mode="owner" />}
         {tab === 'more' && more === 'team' && <TeamTab />}
         {tab === 'more' && more === 'checklists' && <ChecklistsTab />}
