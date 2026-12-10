@@ -1,36 +1,39 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { DayStrip } from '@/components/day-strip';
 import { JobList } from '@/components/job-list';
 import { fetchOpenIssues, IssuesList } from '@/components/owner/issues-list';
 import { fetchWorkingNow, WorkingNow } from '@/components/owner/working-now';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, ErrorText, Heading, Loading, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { addDays, localDateKey, startOfToday } from '@/lib/format';
 import { fetchJobsBetween } from '@/lib/jobs';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 
-const RANGES = [
-  { value: 1, label: 'Today' },
-  { value: 7, label: '7 days' },
-  { value: 30, label: '30 days' },
-] as const;
+/** The calendar strip covers last week through 10 days ahead. */
+const DAYS_BACK = 7;
+const DAYS_AHEAD = 10;
 
 /** How far ahead recurring schedules are turned into real jobs. */
 const GENERATE_WEEKS = 8;
 
 export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) {
-  const [days, setDays] = useState<number>(7);
+  const [selected, setSelected] = useState(() => localDateKey(new Date()));
+  const stripDays = useMemo(
+    () => Array.from({ length: DAYS_BACK + DAYS_AHEAD + 1 }, (_, i) => addDays(startOfToday(), i - DAYS_BACK)),
+    [],
+  );
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, error, loading, reload } = useLoad(
-    () => fetchJobsBetween(startOfToday(), addDays(startOfToday(), days)),
-    [days],
+    () => fetchJobsBetween(addDays(startOfToday(), -DAYS_BACK), addDays(startOfToday(), DAYS_AHEAD + 1)),
+    [],
   );
   const working = useLoad(fetchWorkingNow, []);
   const issues = useLoad(fetchOpenIssues, []);
@@ -59,7 +62,22 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
     setGenerating(false);
   }
 
-  const unassigned = data?.filter((j) => j.status !== 'cancelled' && j.job_assignments.length === 0).length ?? 0;
+  const counts: Record<string, number> = {};
+  for (const j of data ?? []) {
+    if (j.status === 'cancelled') continue;
+    const key = localDateKey(new Date(j.scheduled_start));
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const dayJobs = (data ?? []).filter((j) => localDateKey(new Date(j.scheduled_start)) === selected);
+  // Upcoming = from today on; stripDays[DAYS_BACK] is today. Keys compare as dates (YYYY-MM-DD).
+  const todayKey = localDateKey(stripDays[DAYS_BACK]);
+  const unassigned =
+    data?.filter(
+      (j) =>
+        j.status !== 'cancelled' &&
+        j.job_assignments.length === 0 &&
+        localDateKey(new Date(j.scheduled_start)) >= todayKey,
+    ).length ?? 0;
 
   return (
     <Screen
@@ -85,7 +103,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
       {working.data ? <WorkingNow entries={working.data} /> : null}
       <ErrorText>{working.error}</ErrorText>
       <Heading>Schedule</Heading>
-      <Chips options={RANGES} value={days} onChange={setDays} />
+      <DayStrip days={stripDays} selected={selected} counts={counts} onSelect={setSelected} />
       <View style={styles.actions}>
         <View style={styles.flex}>
           <Button title="Job" icon="plus" onPress={() => router.push('/owner/jobs/new')} />
@@ -98,11 +116,11 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
       <ErrorText>{error ?? actionError}</ErrorText>
       {unassigned > 0 ? (
         <ThemedText type="small" themeColor="warning">
-          {unassigned} job{unassigned === 1 ? '' : 's'} with no cleaner assigned.
+          {unassigned} upcoming job{unassigned === 1 ? '' : 's'} with no cleaner assigned.
         </ThemedText>
       ) : null}
       {data ? (
-        <JobList jobs={data} showCleaners emptyText="Nothing scheduled. Add a job or a recurring schedule from a client." />
+        <JobList jobs={dayJobs} showCleaners emptyText="No visits on this day." />
       ) : loading ? (
         <Loading />
       ) : null}
