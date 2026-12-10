@@ -17,6 +17,26 @@ export type Profile = {
   /** Owner-set; assigning to a property with dogs/cats warns when false. */
   ok_with_dogs: boolean;
   ok_with_cats: boolean;
+  /** The org the user acts in (current_org()); role, rate and deactivated_at mirror that membership. */
+  active_org_id: string;
+};
+
+export type Organization = {
+  id: string;
+  slug: string;
+  name: string;
+  timezone: string;
+  created_at: string;
+};
+
+/** Source of truth for a user's role in one org. Tenant rows also carry org_id (not mirrored here). */
+export type OrgMember = {
+  org_id: string;
+  user_id: string;
+  role: UserRole;
+  hourly_rate_cents: number | null;
+  deactivated_at: string | null;
+  created_at: string;
 };
 
 export type Client = {

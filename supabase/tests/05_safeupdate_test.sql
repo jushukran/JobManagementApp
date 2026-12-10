@@ -29,7 +29,8 @@ select proname, left(regexp_replace(stmt, '\s+', ' ', 'g'), 120) as statement fr
 \o /dev/null
 select pg_temp.check((select count(*) from unguarded) = 0, 'every UPDATE/DELETE in a function has a WHERE');
 
--- The fixed numbering still hands out consecutive numbers.
+-- The fixed numbering still hands out consecutive numbers (per org, so as an org's owner).
+select set_config('request.jwt.claim.sub', (select id::text from auth.users where email = 'owner@test'), false);
 select pg_temp.check(
   (select public.next_number('pay')) < (select public.next_number('pay')),
   'next_number still increments');
