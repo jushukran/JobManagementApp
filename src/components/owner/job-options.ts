@@ -3,20 +3,31 @@ import { supabase } from '@/lib/supabase';
 import type { ChecklistTemplate, Profile } from '@/lib/types';
 import { must } from '@/lib/use-load';
 
-export type PropertyOption = { id: string; label: string; address: string; client: { name: string } | null };
+export type PropertyOption = {
+  id: string;
+  label: string;
+  address: string;
+  dogs: number | null;
+  cats: number | null;
+  client: { name: string } | null;
+};
 
 /** Choices the job and recurrence forms offer: cleaners, checklist templates and properties. */
 export async function fetchJobOptions() {
   const [cleaners, templates, properties] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').is('deactivated_at', null).order('full_name'),
+    supabase
+      .from('profiles')
+      .select('id, full_name, email, ok_with_dogs, ok_with_cats')
+      .eq('role', 'cleaner')
+      .is('deactivated_at', null)
+      .order('full_name'),
     supabase.from('checklist_templates').select('*').order('name'),
-    supabase.from('properties').select('id, label, address, client:clients(name)').order('address'),
+    supabase.from('properties').select('id, label, address, dogs, cats, client:clients(name)').order('address'),
   ]);
   return {
-    cleaners: (must(cleaners) as Pick<Profile, 'id' | 'full_name' | 'email'>[]).map((c) => ({
-      value: c.id,
-      label: displayName(c),
-    })),
+    cleaners: (must(cleaners) as Pick<Profile, 'id' | 'full_name' | 'email' | 'ok_with_dogs' | 'ok_with_cats'>[]).map(
+      (c) => ({ value: c.id, label: displayName(c), ok_with_dogs: c.ok_with_dogs, ok_with_cats: c.ok_with_cats }),
+    ),
     templates: (must(templates) as ChecklistTemplate[]).map((t) => ({ value: t.id, label: t.name })),
     properties: must(properties) as unknown as PropertyOption[],
   };

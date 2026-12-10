@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { EMPTY_HOUSEHOLD, householdAnswered, householdArgs, HouseholdFields } from '@/components/household';
 import { Button, Card, Chips, ErrorText, Field, Heading } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { addDays, isValidDate, localDateKey } from '@/lib/format';
@@ -31,6 +32,7 @@ export function BookingForm({ properties, defaultName, onSubmitted, onCancel }: 
   const [timeWindow, setTimeWindow] = useState<TimeWindow>('any');
   const [altDate, setAltDate] = useState('');
   const [message, setMessage] = useState('');
+  const [household, setHousehold] = useState(EMPTY_HOUSEHOLD);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +46,7 @@ export function BookingForm({ properties, defaultName, onSubmitted, onCancel }: 
   async function submit() {
     setBusy(true);
     setError(null);
-    const { error } = await supabase.rpc('submit_booking_request', {
+    const { data: requestId, error } = await supabase.rpc('submit_booking_request', {
       p_property_id: usingAddress ? null : propertyId,
       p_address: usingAddress ? address : null,
       p_contact_name: name,
@@ -56,12 +58,21 @@ export function BookingForm({ properties, defaultName, onSubmitted, onCancel }: 
       p_alternate_date: altDate.trim() || null,
       p_message: message,
     });
-    setBusy(false);
     if (error) {
+      setBusy(false);
       console.error('[booking] submit failed', error);
       setError(error.message);
       return;
     }
+    if (householdAnswered(household)) {
+      const { error: householdError } = await supabase.rpc('set_request_household', {
+        p_request_id: requestId as string,
+        ...householdArgs(household),
+      });
+      // The request itself went through; the pets/children answers can be given again later.
+      if (householdError) console.error('[booking] saving pets and children failed', householdError);
+    }
+    setBusy(false);
     await onSubmitted();
   }
 
@@ -108,12 +119,15 @@ export function BookingForm({ properties, defaultName, onSubmitted, onCancel }: 
       <Chips options={WINDOW_OPTIONS} value={timeWindow} onChange={setTimeWindow} />
       {!dateOk || !altOk ? <ErrorText>Dates as YYYY-MM-DD, today or later.</ErrorText> : null}
 
+      <Heading>Pets and children</Heading>
+      <HouseholdFields value={household} onChange={setHousehold} />
+
       <Field
-        label="Anything we should know?"
+        label="Anything else we should know?"
         value={message}
         onChangeText={setMessage}
         multiline
-        placeholder="Size of home, pets, parking, access…"
+        placeholder="Size of home, parking, access…"
       />
       <ErrorText>{error}</ErrorText>
       <Button title="Send request" disabled={!valid} busy={busy} onPress={submit} />

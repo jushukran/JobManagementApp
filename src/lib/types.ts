@@ -14,6 +14,9 @@ export type Profile = {
   created_at: string;
   /** Set when a cleaner with work records deleted their account: login gone, records kept. */
   deactivated_at: string | null;
+  /** Owner-set; assigning to a property with dogs/cats warns when false. */
+  ok_with_dogs: boolean;
+  ok_with_cats: boolean;
 };
 
 export type Client = {
@@ -29,6 +32,18 @@ export type Client = {
 };
 
 export type PropertyKind = 'home' | 'commercial' | 'short_term';
+export type PetPresence = 'contained' | 'loose' | 'outside' | 'away';
+export type ChildrenPresence = 'no' | 'sometimes' | 'yes';
+/** Pets and children at a property (or answered on a booking request). null = not asked yet. */
+export type Household = {
+  dogs: number | null;
+  cats: number | null;
+  other_pets: string | null;
+  pets_during: PetPresence | null;
+  pets_notes: string | null;
+  children_home: ChildrenPresence | null;
+  children_notes: string | null;
+};
 export type PhotoRule = 'none' | 'allowed' | 'required';
 export type IssueKind = 'no_access' | 'damage' | 'supplies' | 'safety' | 'other';
 
@@ -52,7 +67,7 @@ export type Property = {
   client_mop: boolean | null;
   key_required: boolean;
   created_at: string;
-};
+} & Household;
 
 export type JobIssue = {
   id: string;
@@ -295,6 +310,7 @@ export type JobWithPlace = Job & {
     | 'client_vacuum'
     | 'client_mop'
     | 'key_required'
+    | keyof Household
   > & {
     client: Pick<Client, 'id' | 'name' | 'phone'> | null;
   }) | null;
@@ -330,4 +346,4 @@ export type BookingRequest = {
   recurrence_id: string | null;
   created_at: string;
   responded_at: string | null;
-};
+} & Household;

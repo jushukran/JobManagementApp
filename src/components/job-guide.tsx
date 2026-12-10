@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { householdArgs, HouseholdFields, householdLines, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Icon, Notice, type IconName } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -109,6 +110,11 @@ export function BeforeYouGo({ job, officePhone }: { job: JobListRow; officePhone
         {KIND_LABEL[p.kind]} · {p.address}
       </ThemedText>
       <DirectionsButton address={p.address} />
+      {householdLines(p).map((l) => (
+        <Line key={l.icon} icon={l.icon} tone={l.warn ? 'warning' : undefined}>
+          {l.text}
+        </Line>
+      ))}
       {p.key_required ? <Line icon="key-round" tone="warning">Pick up the key at the office first.</Line> : null}
       <Line icon="wind">
         {p.client_vacuum === true
@@ -183,26 +189,29 @@ export function FromTheClient({ job }: { job: JobListRow }) {
 export function ClientNotesEditor({ job, onSaved }: { job: JobListRow; onSaved: () => Promise<void> }) {
   const [instructions, setInstructions] = useState(job.property?.client_instructions ?? '');
   const [visitNote, setVisitNote] = useState(job.client_note ?? '');
-  const [busy, setBusy] = useState<'instructions' | 'note' | null>(null);
+  const [household, setHousehold] = useState(() => pickHousehold(job.property!));
+  const [busy, setBusy] = useState<'instructions' | 'note' | 'household' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const canNote = job.status === 'scheduled';
 
-  async function save(which: 'instructions' | 'note') {
+  async function save(which: 'instructions' | 'note' | 'household') {
     setBusy(which);
     setError(null);
     setSaved(null);
     const { error } =
       which === 'instructions'
         ? await supabase.rpc('set_property_instructions', { p_property_id: job.property!.id, p_text: instructions })
-        : await supabase.rpc('set_job_client_note', { p_job_id: job.id, p_text: visitNote });
+        : which === 'household'
+          ? await supabase.rpc('set_property_household', { p_property_id: job.property!.id, ...householdArgs(household) })
+          : await supabase.rpc('set_job_client_note', { p_job_id: job.id, p_text: visitNote });
     setBusy(null);
     if (error) {
       console.error(`[guide] saving client ${which} failed`, error);
       setError(error.message);
       return;
     }
-    setSaved(which === 'instructions' ? 'Instructions saved.' : 'Note saved.');
+    setSaved(which === 'instructions' ? 'Instructions saved.' : which === 'household' ? 'Pets and children saved.' : 'Note saved.');
     await onSaved();
   }
 
@@ -226,6 +235,15 @@ export function ClientNotesEditor({ job, onSaved }: { job: JobListRow; onSaved: 
         busy={busy === 'instructions'}
         disabled={busy !== null || instructions === (job.property.client_instructions ?? '')}
         onPress={() => save('instructions')}
+      />
+      <ThemedText type="smallBold">Pets and children</ThemedText>
+      <HouseholdFields value={household} onChange={setHousehold} />
+      <Button
+        title="Save pets and children"
+        variant="secondary"
+        busy={busy === 'household'}
+        disabled={busy !== null}
+        onPress={() => save('household')}
       />
       {canNote ? (
         <>

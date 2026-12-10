@@ -11,7 +11,8 @@ export type JobListRow = JobWithPlace & {
 // Cleaners can't read clients at all; withCleanerClients fills the client in from cleaner_clients().
 export const JOB_LIST_SELECT =
   '*, property:properties(id, client_id, label, address, access_notes, kind, photo_rule, arrival_guide, ' +
-  'client_instructions, client_vacuum, client_mop, key_required, client:clients(id, name, phone)), ' +
+  'client_instructions, client_vacuum, client_mop, key_required, dogs, cats, other_pets, pets_during, pets_notes, ' +
+  'children_home, children_notes, client:clients(id, name, phone)), ' +
   'job_assignments(cleaner:profiles(id, full_name, email))';
 
 /** For cleaners the client embed is empty (no RLS access); fill name and shared phone from cleaner_clients(). */

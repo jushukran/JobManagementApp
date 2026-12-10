@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { householdLines } from '@/components/household';
 import { Badge, Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -157,6 +158,11 @@ export default function RequestDetail() {
           </ThemedText>
         ) : null}
         {r.message ? <ThemedText>“{r.message}”</ThemedText> : null}
+        {householdLines(r).map((l) => (
+          <ThemedText key={l.icon} type="small" themeColor={l.warn ? 'warning' : 'textSecondary'}>
+            {l.text}
+          </ThemedText>
+        ))}
         <ThemedText type="small" themeColor="textSecondary">
           Sent {formatDay(r.created_at)}
         </ThemedText>

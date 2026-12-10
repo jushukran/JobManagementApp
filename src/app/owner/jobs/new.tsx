@@ -3,7 +3,8 @@ import { useState } from 'react';
 
 import { fetchJobOptions, DURATIONS } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { petWarnings } from '@/components/household';
+import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Notice, Screen } from '@/components/ui';
 import { localDateKey, parseLocalDateTime } from '@/lib/format';
 import { parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -122,6 +123,14 @@ export default function NewJob() {
           }
         />
       )}
+      {petWarnings(
+        cleaners.filter((c) => cleanerIds.includes(c.value)).map((c) => ({ ...c, name: c.label })),
+        properties.find((p) => p.id === propertyId),
+      ).map((w) => (
+        <Notice key={w} tone="warning">
+          {w}
+        </Notice>
+      ))}
 
       <Heading>Checklist</Heading>
       {templates.length === 0 ? (

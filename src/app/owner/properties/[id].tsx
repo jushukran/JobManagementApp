@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { EMPTY_HOUSEHOLD, HouseholdFields, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -47,6 +48,7 @@ export default function EditProperty() {
   const [vacuum, setVacuum] = useState<Tristate>('unknown');
   const [mop, setMop] = useState<Tristate>('unknown');
   const [keyRequired, setKeyRequired] = useState(false);
+  const [household, setHousehold] = useState(EMPTY_HOUSEHOLD);
   const [locating, setLocating] = useState<'gps' | 'geocode' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export default function EditProperty() {
     setVacuum(toTristate(p.client_vacuum));
     setMop(toTristate(p.client_mop));
     setKeyRequired(p.key_required);
+    setHousehold(pickHousehold(p));
     return p;
   }, [id]);
 
@@ -131,6 +134,7 @@ export default function EditProperty() {
         client_vacuum: fromTristate(vacuum),
         client_mop: fromTristate(mop),
         key_required: keyRequired,
+        ...household,
       })
       .eq('id', id);
     setBusy(false);
@@ -210,6 +214,9 @@ export default function EditProperty() {
         value={keyRequired ? 'yes' : 'no'}
         onChange={(v) => setKeyRequired(v === 'yes')}
       />
+      <Heading>Pets and children</Heading>
+      <HouseholdFields value={household} onChange={setHousehold} />
+
       {data.client_instructions ? (
         <>
           <Heading>From the client</Heading>

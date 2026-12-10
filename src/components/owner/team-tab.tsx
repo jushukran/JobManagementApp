@@ -48,6 +48,17 @@ export function TeamTab() {
     await reload();
   }
 
+  async function setPetComfort(p: Profile, which: 'dogs' | 'cats') {
+    setActionError(null);
+    const patch = which === 'dogs' ? { ok_with_dogs: !p.ok_with_dogs } : { ok_with_cats: !p.ok_with_cats };
+    const { error } = await supabase.from('profiles').update(patch).eq('id', p.id);
+    if (error) {
+      console.error('[team] pet preference change failed', error);
+      setActionError(error.message);
+    }
+    await reload();
+  }
+
   const pending = profiles?.filter((p) => p.role === 'pending') ?? [];
   const cleaners = profiles?.filter((p) => p.role === 'cleaner' && !p.deactivated_at) ?? [];
   const former = profiles?.filter((p) => p.role === 'cleaner' && p.deactivated_at) ?? [];
@@ -64,6 +75,17 @@ export function TeamTab() {
       {p.role === 'cleaner' && (
         <>
           <RateEditor profile={p} onSaved={reload} onError={setActionError} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Comfortable with pets
+          </ThemedText>
+          <Chips
+            options={[
+              { value: 'dogs', label: `${p.ok_with_dogs ? '✓ ' : ''}Dogs` },
+              { value: 'cats', label: `${p.ok_with_cats ? '✓ ' : ''}Cats` },
+            ]}
+            value={null}
+            onChange={(which) => setPetComfort(p, which)}
+          />
           {data?.signedIds ? (
             <ThemedText type="small" themeColor={data.signedIds.has(p.id) ? 'success' : 'warning'}>
               {data.signedIds.has(p.id) ? 'Signed the current contractor agreement' : 'Has not signed the current agreement yet'}

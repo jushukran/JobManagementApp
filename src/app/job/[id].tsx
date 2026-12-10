@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ChangeRequest } from '@/components/booking/change-request';
 import { CheckInPanel } from '@/components/check-in-panel';
+import { petWarnings } from '@/components/household';
 import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem } from '@/components/job-guide';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
@@ -23,7 +24,7 @@ import { must, useLoad } from '@/lib/use-load';
 type Detail = {
   job: JobListRow;
   items: JobChecklistItem[];
-  cleaners: Pick<Profile, 'id' | 'full_name' | 'email'>[];
+  cleaners: Pick<Profile, 'id' | 'full_name' | 'email' | 'ok_with_dogs' | 'ok_with_cats'>[];
   templates: ChecklistTemplate[];
   entries: (TimeEntry & { cleaner: Pick<Profile, 'id' | 'full_name' | 'email'> | null })[];
   photos: JobPhoto[];
@@ -46,7 +47,12 @@ export default function JobDetail() {
       supabase.from('jobs').select(JOB_LIST_SELECT).eq('id', id).single(),
       supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
       isOwner
-        ? supabase.from('profiles').select('id, full_name, email').eq('role', 'cleaner').is('deactivated_at', null).order('full_name')
+        ? supabase
+            .from('profiles')
+            .select('id, full_name, email, ok_with_dogs, ok_with_cats')
+            .eq('role', 'cleaner')
+            .is('deactivated_at', null)
+            .order('full_name')
         : Promise.resolve({ data: [], error: null }),
       isOwner
         ? supabase.from('checklist_templates').select('*').order('name')
@@ -322,6 +328,14 @@ export default function JobDetail() {
               })}
             </View>
           )}
+          {petWarnings(
+            data.cleaners.filter((c) => assignedIds.has(c.id)).map((c) => ({ ...c, name: displayName(c) })),
+            job.property,
+          ).map((w) => (
+            <Notice key={w} tone="warning">
+              {w}
+            </Notice>
+          ))}
 
           <Heading>Time on this job</Heading>
           {data.entries.length === 0 ? <Empty icon="clock">Nobody has checked in yet.</Empty> : null}
