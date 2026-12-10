@@ -360,3 +360,14 @@ export type BookingRequest = {
   created_at: string;
   responded_at: string | null;
 } & Household;
+
+/** One row of job_chat(): display names only, never contact details. */
+export type JobChatMessage = {
+  id: string;
+  mine: boolean;
+  from: 'owner' | 'cleaner' | 'client' | null;
+  name: string;
+  body: string;
+  created_at: string;
+};
+export type JobChat = { open: boolean; messages: JobChatMessage[] };

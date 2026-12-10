@@ -7,6 +7,7 @@ import { CheckInPanel } from '@/components/check-in-panel';
 import { petWarnings } from '@/components/household';
 import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem, TeamOnJob } from '@/components/job-guide';
 import { CLEANERS_NEEDED } from '@/components/owner/job-options';
+import { JobChat } from '@/components/job-chat';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Icon, Loading, Notice, Screen, StatusBadge, type IconName } from '@/components/ui';
@@ -140,6 +141,13 @@ export default function JobDetail() {
       {isCleaner && canWork && job.cleaners_needed > 1 ? <TeamOnJob jobId={job.id} me={profile!.id} /> : null}
       {isCleaner || isOwner ? <FromTheClient job={job} /> : null}
       {profile?.role === 'client' ? <ClientNotesEditor job={job} onSaved={reload} /> : null}
+      {isOwner || canWork || profile?.role === 'client' ? (
+        <JobChat
+          jobId={job.id}
+          role={isOwner ? 'owner' : isCleaner ? 'cleaner' : 'client'}
+          live={job.status === 'scheduled' || job.status === 'in_progress'}
+        />
+      ) : null}
 
       {!isOwner && canWork && (
         <CheckInPanel jobId={job.id} jobStatus={job.status} entries={data.entries} onChanged={reload} />
