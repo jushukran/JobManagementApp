@@ -1,6 +1,6 @@
 # CleanOps as multi-tenant SaaS — design
 
-Status: **approved; phase 1 built locally** (2026-12-10, `20261217000000_tenancy.sql`, `13_tenancy_test.sql`, 522 checks; not live). Decided: one shared Supabase project, an `organizations`
+Status: **approved; phase 1 live (bf06be3), phase 2 built locally** (2026-12-10, `20261218000000_definer_role.sql`, `14_definer_test.sql`, 541 checks; not live). Decided: one shared Supabase project, an `organizations`
 table, `org_id` on every tenant table, RLS scoped by membership. Not one project per customer.
 
 **Core idea:** keep the names `is_owner()` / `my_role()` but make them mean "in my *current* org", and add
@@ -143,7 +143,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | # | Phase | New DB checks (now 449) |
 |---|---|---|
 | 1 | ✅ built: tenancy core: org tables, helpers, `org_id` + composite FKs, policies, per-org uniques/numbering, `handle_new_user`, catalog test, org-B fixture | +59 (522) |
-| 2 | RPC audit: org check in every definer function, cross-org blocks in tests 01–11, `org_today` timezone | +150 |
+| 2 | ✅ built: RPC audit via the `cleanops_definer` role (below); `org_today` timezone moved to phase 3 | +19 (541) |
 | 3 | App: `org_settings` reads, org switcher, BrandProvider, booking portal `/b/<slug>` | +10 (UI preview per role) |
 | 4 | Create business + invites (`create_organization`, `org_invites`, `accept_invite`, seed data) | +40 |
 | 5 | Storage prefix + photo move script (dry run, then live) | +20 |
@@ -200,3 +200,19 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
   phase 4 (org creation).** RPCs not yet org-checked include `owner_insights`, `cleaner_clients`, `job_team`,
   `job_chat`, all money/booking RPCs, `create_job`, `generate_recurring_jobs`, `delete_my_account`.
 - Apply order: migration live first (it is backward compatible with the current app), then push.
+
+## Phase 2 as built (2026-12-10)
+
+- Instead of adding `org_id` checks to ~75 function bodies, security-definer functions are owned by
+  `cleanops_definer`: NOLOGIN, no bypassrls, member of `authenticated`. RLS applies inside them, so `org_scope`
+  limits them to `current_org()`; one permissive `definer_all` policy per table gives full access within the org.
+  Identity tables: the definer sees the caller and the current org's members only.
+- Still `postgres`-owned, reviewed by hand (closed list in `14_definer_test.sql`): triggers, `record_stripe_payment`
+  (now takes the invoice's org), purges, `photo_retention_days`, identity helpers, `delete_my_account` (now refuses
+  an owner of any org and deactivates every membership).
+- `14_definer_test.sql`: catalog checks, then org B's owner/cleaner/client call ~45 RPCs with org A ids; a digest of
+  all org A rows must be unchanged and read RPCs must return nothing of org A. Negative control: against phase 1
+  only, it fails (template copied across, insights/pay preview leak, org A rows changed).
+- Live caveat: Supabase's `postgres` is not a superuser, so the migration grants `cleanops_definer` CREATE on
+  `public` (needed to receive function ownership). Rehearse live inside a transaction that rolls back first.
+- Not yet org-aware (phase 3): `America/Toronto` in insights/recurrences/Stripe dates; `profiles.role` mirror.

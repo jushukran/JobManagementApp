@@ -160,7 +160,7 @@ select pg_temp.check(not has_function_privilege('authenticated', 'public.purge_o
 select pg_temp.check(not has_function_privilege('anon', 'public.send_job_message(uuid, text)', 'execute'),
                      'anon cannot send');
 select pg_temp.check(not exists (select 1 from pg_policies where tablename = 'job_messages' and cmd <> 'SELECT'
-                                    and permissive = 'PERMISSIVE'),
+                                    and permissive = 'PERMISSIVE' and roles <> '{cleanops_definer}'),
                      'job_messages policies are SELECT-only');
 
 -- ── Deleting a sender keeps the message ──
