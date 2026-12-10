@@ -52,7 +52,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (449 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (463 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -111,6 +111,11 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   check-in until 2 h after completion (closed if cancelled; the owner can always post). Read names via `job_chat()`
   (client first name, cleaner name or "Teammate", "Office"), never contact details. `purge_old_job_messages()`
   (90 days) is service-role only, scheduled by pg_cron when the extension exists.
+- Photos are compressed on upload (long edge ≤ 1600 px, JPEG 0.7, `src/lib/photos.ts`). Retention: 30 days, 90 when
+  the job has a problem report or the property is commercial/short-term (`photo_retention_days`).
+  `purge_old_job_photos()` (service-role only) deletes expired rows and *returns* expired file names; the
+  `purge-job-photos` Edge Function deletes the files via the Storage API (a SQL delete on storage.objects
+  leaves the bytes). Scheduled daily by pg_cron + pg_net (SQL in the function header).
 - Recurring job times are wall-clock in `America/Toronto` (DST-correct); one-off jobs use device local time.
 - Checklists are copied onto jobs; editing a template never changes existing jobs.
 
@@ -156,7 +161,6 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - MED: No automatic check-out; forgotten ones show as "still on the clock" (flagged after 12 h) until the
   owner corrects them. Consider a nightly job that closes and flags them.
 - MED: Owner can't add a time entry from scratch (only correct existing ones).
-- LOW: Photos are uploaded at quality 0.6 with no resizing; large camera images may be several MB.
 - LOW: Background geofence auto-check-in would need a development build + "Always" location permission.
 
 - MED: Recurring jobs only extend when the owner acts. Add a Supabase cron (pg_cron) calling a

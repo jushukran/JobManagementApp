@@ -1,3 +1,4 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { readBytes } from '@/lib/read-bytes';
@@ -6,13 +7,20 @@ import type { PhotoKind } from '@/lib/types';
 
 export const PHOTO_BUCKET = 'job-photos';
 
-const EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/heic': 'heic',
-  'image/heif': 'heif',
-  'image/webp': 'webp',
-};
+// A phone photo (12 MP+) shrinks to roughly 200–400 KB; enough to show the work, cheap to store.
+const MAX_EDGE = 1600;
+const JPEG_QUALITY = 0.7;
+
+/** Resizes so the long edge is at most MAX_EDGE and re-encodes as JPEG. Same API on web (canvas). */
+async function compressPhoto(asset: ImagePicker.ImagePickerAsset): Promise<string> {
+  const ctx = ImageManipulator.manipulate(asset.uri);
+  if (Math.max(asset.width, asset.height) > MAX_EDGE) {
+    ctx.resize(asset.width >= asset.height ? { width: MAX_EDGE } : { height: MAX_EDGE });
+  }
+  const image = await ctx.renderAsync();
+  const saved = await image.saveAsync({ compress: JPEG_QUALITY, format: SaveFormat.JPEG });
+  return saved.uri;
+}
 
 /**
  * Lets the user take or choose a photo, uploads it to `<jobId>/…` and records it.
@@ -23,17 +31,22 @@ export async function addJobPhoto(jobId: string, kind: PhotoKind, source: 'camer
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) throw new Error('Camera permission is off for CleanOps. Turn it on in Settings.');
   }
-  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false };
   const result =
     source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (result.canceled || !result.assets?.length) return null;
 
-  const asset = result.assets[0];
-  const contentType = asset.mimeType ?? 'image/jpeg';
-  const ext = EXT[contentType] ?? 'jpg';
-  const path = `${jobId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const contentType = 'image/jpeg';
+  const path = `${jobId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
 
-  const bytes = await readBytes(asset.uri);
+  let uri: string;
+  try {
+    uri = await compressPhoto(result.assets[0]);
+  } catch (e) {
+    console.error('[photos] compression failed', e);
+    throw new Error("Couldn't prepare that photo. Try another one, or take it again.");
+  }
+  const bytes = await readBytes(uri);
   const { error: uploadError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType });
   if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
 

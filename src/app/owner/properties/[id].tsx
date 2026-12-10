@@ -182,6 +182,7 @@ export default function EditProperty() {
           : photoRule === 'required'
             ? 'Cleaners must add an after photo before they can complete the job.'
             : 'Cleaners may add before, after and issue photos.'}
+        {photoRule === 'none' ? '' : ' Photos are kept 30 days (90 for commercial, Airbnb or reported problems).'}
       </ThemedText>
 
       <Heading>Arrival guide</Heading>
