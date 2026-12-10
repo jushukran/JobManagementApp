@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { JobList } from '@/components/job-list';
+import { fetchOpenIssues, IssuesList } from '@/components/owner/issues-list';
 import { fetchWorkingNow, WorkingNow } from '@/components/owner/working-now';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Heading, Loading, Screen } from '@/components/ui';
@@ -32,6 +33,7 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
     [days],
   );
   const working = useLoad(fetchWorkingNow, []);
+  const issues = useLoad(fetchOpenIssues, []);
   const requests = useLoad(async () => {
     const { count, error } = await supabase
       .from('booking_requests')
@@ -61,10 +63,11 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
 
   return (
     <Screen
-      refreshing={loading || working.loading}
+      refreshing={loading || working.loading || issues.loading}
       onRefresh={() => {
         reload();
         working.reload();
+        issues.reload();
       }}>
       {requests.data ? (
         <Card onPress={onOpenRequests}>
@@ -77,6 +80,8 @@ export function ScheduleTab({ onOpenRequests }: { onOpenRequests: () => void }) 
         </Card>
       ) : null}
       <ErrorText>{requests.error}</ErrorText>
+      {issues.data ? <IssuesList issues={issues.data} onChanged={issues.reload} /> : null}
+      <ErrorText>{issues.error}</ErrorText>
       {working.data ? <WorkingNow entries={working.data} /> : null}
       <ErrorText>{working.error}</ErrorText>
       <Heading>Schedule</Heading>

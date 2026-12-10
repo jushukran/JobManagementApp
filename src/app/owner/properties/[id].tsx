@@ -8,8 +8,17 @@ import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDistance, getFix, mapsUrl } from '@/lib/location';
+import {
+  DEFAULT_PHOTO_RULE,
+  fromTristate,
+  KIND_OPTIONS,
+  PHOTO_OPTIONS,
+  toTristate,
+  TRISTATE_OPTIONS,
+  type Tristate,
+} from '@/lib/property-info';
 import { supabase } from '@/lib/supabase';
-import type { Property } from '@/lib/types';
+import type { PhotoRule, Property, PropertyKind } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 const RADII = [
@@ -32,6 +41,12 @@ export default function EditProperty() {
   const [lat, setLat] = useState('');
   const [lng, setLng] = useState('');
   const [radius, setRadius] = useState<number>(150);
+  const [kind, setKind] = useState<PropertyKind>('home');
+  const [photoRule, setPhotoRule] = useState<PhotoRule>('none');
+  const [arrivalGuide, setArrivalGuide] = useState('');
+  const [vacuum, setVacuum] = useState<Tristate>('unknown');
+  const [mop, setMop] = useState<Tristate>('unknown');
+  const [keyRequired, setKeyRequired] = useState(false);
   const [locating, setLocating] = useState<'gps' | 'geocode' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +60,12 @@ export default function EditProperty() {
     setLat(p.latitude?.toString() ?? '');
     setLng(p.longitude?.toString() ?? '');
     setRadius(p.geofence_m);
+    setKind(p.kind);
+    setPhotoRule(p.photo_rule);
+    setArrivalGuide(p.arrival_guide ?? '');
+    setVacuum(toTristate(p.client_vacuum));
+    setMop(toTristate(p.client_mop));
+    setKeyRequired(p.key_required);
     return p;
   }, [id]);
 
@@ -104,6 +125,12 @@ export default function EditProperty() {
         latitude: latN,
         longitude: lngN,
         geofence_m: radius,
+        kind,
+        photo_rule: photoRule,
+        arrival_guide: arrivalGuide.trim() || null,
+        client_vacuum: fromTristate(vacuum),
+        client_mop: fromTristate(mop),
+        key_required: keyRequired,
       })
       .eq('id', id);
     setBusy(false);
@@ -124,7 +151,73 @@ export default function EditProperty() {
       <Stack.Screen options={{ title: data.label }} />
       <Field label="Label" value={label} onChangeText={setLabel} />
       <Field label="Address" value={address} onChangeText={setAddress} />
-      <Field label="Access notes" value={accessNotes} onChangeText={setAccessNotes} multiline />
+      <Field
+        label="Access notes"
+        value={accessNotes}
+        onChangeText={setAccessNotes}
+        multiline
+        hint="Lockbox and alarm codes. Only you and the assigned cleaner see these."
+      />
+
+      <Heading>Type and photos</Heading>
+      <Chips
+        options={KIND_OPTIONS}
+        value={kind}
+        onChange={(k) => {
+          setKind(k);
+          setPhotoRule(DEFAULT_PHOTO_RULE[k]);
+        }}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Photos
+      </ThemedText>
+      <Chips options={PHOTO_OPTIONS} value={photoRule} onChange={setPhotoRule} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {photoRule === 'none'
+          ? 'Cleaners can’t take photos here. Homes default to this; change it only if the client agrees.'
+          : photoRule === 'required'
+            ? 'Cleaners must add an after photo before they can complete the job.'
+            : 'Cleaners may add before, after and issue photos.'}
+      </ThemedText>
+
+      <Heading>Arrival guide</Heading>
+      <Field
+        label="How to get there and get in"
+        value={arrivalGuide}
+        onChangeText={setArrivalGuide}
+        multiline
+        placeholder="Parking, which entrance, buzzer, where the lockbox is…"
+        hint="Shown to the cleaner before they leave for the job."
+      />
+
+      <Heading>On site</Heading>
+      <ThemedText type="small" themeColor="textSecondary">
+        Client has a vacuum
+      </ThemedText>
+      <Chips options={TRISTATE_OPTIONS} value={vacuum} onChange={setVacuum} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Client has a mop and bucket
+      </ThemedText>
+      <Chips options={TRISTATE_OPTIONS} value={mop} onChange={setMop} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Key needed (pick up at the office)
+      </ThemedText>
+      <Chips
+        options={[
+          { value: 'yes', label: 'Yes' },
+          { value: 'no', label: 'No' },
+        ]}
+        value={keyRequired ? 'yes' : 'no'}
+        onChange={(v) => setKeyRequired(v === 'yes')}
+      />
+      {data.client_instructions ? (
+        <>
+          <Heading>From the client</Heading>
+          <Card>
+            <ThemedText type="small">{data.client_instructions}</ThemedText>
+          </Card>
+        </>
+      ) : null}
 
       <Heading>Check-in location</Heading>
       <ThemedText type="small" themeColor="textSecondary">

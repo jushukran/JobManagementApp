@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AgreementGate } from '@/components/agreement-gate';
+import { Handbook } from '@/components/handbook';
 import { JobList } from '@/components/job-list';
 import { ThemedText } from '@/components/themed-text';
 import { TimesheetView } from '@/components/timesheet-view';
@@ -23,12 +24,13 @@ const TABS = [
   { value: 'jobs', label: 'Jobs', icon: 'calendar-check' },
   { value: 'hours', label: 'My hours', icon: 'clock' },
   { value: 'pay', label: 'Pay', icon: 'wallet' },
+  { value: 'guide', label: 'Guide', icon: 'book-open' },
 ] as const satisfies readonly TabItem<string>[];
 
 export default function CleanerHome() {
   const { profile } = useAuth();
   const theme = useTheme();
-  const [tab, setTab] = useState<'jobs' | 'hours' | 'pay'>('jobs');
+  const [tab, setTab] = useState<'jobs' | 'hours' | 'pay' | 'guide'>('jobs');
 
   const gate = useLoad(async () => {
     const { data: needs, error } = await supabase.rpc('needs_agreement', { p_cleaner_id: profile!.id });
@@ -54,6 +56,7 @@ export default function CleanerHome() {
         {tab === 'jobs' && <MyJobs />}
         {tab === 'hours' && <TimesheetView mode="cleaner" />}
         {tab === 'pay' && <MyPay />}
+        {tab === 'guide' && <Handbook />}
       </View>
       <TabBar items={TABS} value={tab} onChange={setTab} />
     </View>

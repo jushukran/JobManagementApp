@@ -74,7 +74,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
 
   const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
+    // 'local': sign out this device only. supabase-js defaults to 'global', which ended the owner's
+    // session everywhere whenever they signed out on their phone.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) console.error('[auth] sign out failed', error);
   }, []);
 

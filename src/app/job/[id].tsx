@@ -4,15 +4,16 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ChangeRequest } from '@/components/booking/change-request';
 import { CheckInPanel } from '@/components/check-in-panel';
+import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem } from '@/components/job-guide';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Icon, Loading, Screen, StatusBadge, type IconName } from '@/components/ui';
+import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Icon, Loading, Notice, Screen, StatusBadge, type IconName } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { formatDay, formatRange, formatTime } from '@/lib/format';
 import { signedPhotoUrls } from '@/lib/photos';
-import { displayName, JOB_LIST_SELECT, type JobListRow } from '@/lib/jobs';
+import { displayName, JOB_LIST_SELECT, withCleanerClients, type JobListRow } from '@/lib/jobs';
 import { entryFlags } from '@/lib/timesheet';
 import { centsToInput, formatMoney, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -27,6 +28,7 @@ type Detail = {
   entries: (TimeEntry & { cleaner: Pick<Profile, 'id' | 'full_name' | 'email'> | null })[];
   photos: JobPhoto[];
   photoUrls: Record<string, string>;
+  officePhone: string | null;
 };
 
 export default function JobDetail() {
@@ -40,7 +42,7 @@ export default function JobDetail() {
   const [price, setPrice] = useState<string | null>(null);
 
   const { data, error, loading, reload } = useLoad<Detail>(async () => {
-    const [job, items, cleaners, templates, entries, photos] = await Promise.all([
+    const [job, items, cleaners, templates, entries, photos, settings] = await Promise.all([
       supabase.from('jobs').select(JOB_LIST_SELECT).eq('id', id).single(),
       supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
       isOwner
@@ -58,16 +60,18 @@ export default function JobDetail() {
             .eq('job_id', id)
             .order('check_in_at', { ascending: false }),
       supabase.from('job_photos').select('*').eq('job_id', id).order('created_at'),
+      supabase.from('business_settings').select('phone').maybeSingle(),
     ]);
     const photoRows = must(photos) as JobPhoto[];
     return {
-      job: must(job) as unknown as JobListRow,
+      job: (await withCleanerClients([must(job) as unknown as JobListRow]))[0],
       items: must(items) as JobChecklistItem[],
       cleaners: must(cleaners) as Detail['cleaners'],
       templates: must(templates) as ChecklistTemplate[],
       entries: must(entries) as Detail['entries'],
       photos: photoRows,
       photoUrls: await signedPhotoUrls(photoRows.map((p) => p.storage_path)),
+      officePhone: (must(settings) as { phone: string | null } | null)?.phone ?? null,
     };
   }, [id, isOwner, profile?.role]);
 
@@ -94,7 +98,9 @@ export default function JobDetail() {
 
   const { job, items } = data;
   const assignedIds = new Set(job.job_assignments.map((a) => a.cleaner?.id).filter(Boolean));
-  const canWork = isOwner || (profile?.role === 'cleaner' && assignedIds.has(profile.id));
+  const isCleaner = profile?.role === 'cleaner';
+  const canWork = isOwner || (isCleaner && assignedIds.has(profile!.id));
+  const photoRule = job.property?.photo_rule ?? 'none';
   const canTick = canWork && job.status !== 'cancelled';
   const doneCount = items.filter((i) => i.done).length;
   const address = job.property?.address;
@@ -123,6 +129,10 @@ export default function JobDetail() {
         <ChangeRequest jobId={job.id} />
       )}
 
+      {isCleaner && canWork ? <BeforeYouGo job={job} officePhone={data.officePhone} /> : null}
+      {isCleaner || isOwner ? <FromTheClient job={job} /> : null}
+      {profile?.role === 'client' ? <ClientNotesEditor job={job} onSaved={reload} /> : null}
+
       {!isOwner && canWork && (
         <CheckInPanel jobId={job.id} jobStatus={job.status} entries={data.entries} onChanged={reload} />
       )}
@@ -148,7 +158,8 @@ export default function JobDetail() {
         </View>
       )}
 
-      <Heading>Where</Heading>
+      {!isCleaner ? <Heading>Where</Heading> : null}
+      {!isCleaner ? (
       <Card>
         <ThemedText type="smallBold" style={styles.clientName}>
           {job.property?.client?.name}
@@ -169,6 +180,8 @@ export default function JobDetail() {
         {job.property?.access_notes ? <InfoRow icon="key-round">Access: {job.property.access_notes}</InfoRow> : null}
         {job.notes ? <InfoRow icon="sticky-note">Notes: {job.notes}</InfoRow> : null}
       </Card>
+      ) : null}
+      {isCleaner && job.notes ? <Notice tone="info">From the office: {job.notes}</Notice> : null}
 
       {isOwner && (
         <View style={styles.addRow}>
@@ -333,12 +346,13 @@ export default function JobDetail() {
           jobId={job.id}
           photos={data.photos}
           urls={data.photoUrls}
-          canAdd={canWork && job.status !== 'cancelled'}
+          canAdd={canWork && job.status !== 'cancelled' && (isOwner || photoRule !== 'none')}
           userId={profile.id}
           isOwner={isOwner}
           onChanged={reload}
         />
       )}
+      {isCleaner && canWork ? <ReportProblem jobId={job.id} /> : null}
     </Screen>
   );
 }

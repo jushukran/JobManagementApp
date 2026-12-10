@@ -130,7 +130,10 @@ select pg_temp.check((select phone from profiles where id = auth.uid()) = '555-0
 -- ── Cleaners see only assigned work ──
 select pg_temp.act_as('cleaner1@test');
 select pg_temp.check((select count(*) from jobs) = 6, 'cleaner1 sees exactly their 6 assigned jobs');
-select pg_temp.check((select count(*) from clients) = 1 and (select name from clients) = 'Alice Client', 'cleaner1 sees only Alice');
+-- Since the field-guides migration cleaners read no client rows; cleaner_clients() gives name (+ phone if shared).
+select pg_temp.check((select count(*) from clients) = 0, 'cleaner1 cannot read client rows directly');
+select pg_temp.check((select count(*) from cleaner_clients()) = 1 and (select name from cleaner_clients()) = 'Alice Client',
+                     'cleaner1 gets only Alice''s name');
 select pg_temp.check((select count(*) from properties) = 1, 'cleaner1 sees only Alice''s property');
 select pg_temp.check((select count(*) from job_checklist_items) = 18, 'cleaner1 sees checklists of assigned jobs');
 

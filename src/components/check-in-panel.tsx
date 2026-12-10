@@ -121,6 +121,11 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
       case 'agreement_required':
         setError('Sign the contractor agreement before checking in. Go back to your job list to read and sign it.');
         break;
+      case 'after_photo_required':
+        setError(
+          'This property needs an After photo before the job can be completed. Add one below, or check out without completing.',
+        );
+        break;
       case 'job_closed':
         setError('This job is already closed.');
         await onChanged();

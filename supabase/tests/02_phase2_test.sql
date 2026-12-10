@@ -57,6 +57,8 @@ insert into clients (name, email) values ('Carol Client', 'carol@test');
 insert into properties (client_id, label, address, latitude, longitude, geofence_m)
   select id, 'Condo', '290 Bremner Blvd', 43.6426, -79.3871, 150 from clients where name = 'Carol Client';
 select set_config('t.carol_prop', (select p.id::text from properties p join clients c on c.id = p.client_id where c.name = 'Carol Client'), false);
+-- Properties default to no photos since the field-guides migration; these tests exercise photo access.
+update properties set photo_rule = 'allowed' where photo_rule = 'none';
 select set_config('t.gps1', (select id::text from profiles where email = 'gps1@test'), false);
 select set_config('t.gps2', (select id::text from profiles where email = 'gps2@test'), false);
 

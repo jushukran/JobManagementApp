@@ -23,8 +23,14 @@ export type Client = {
   phone: string | null;
   notes: string | null;
   profile_id: string | null;
+  /** Client agreed to let assigned cleaners see and call their phone number. */
+  share_phone: boolean;
   created_at: string;
 };
+
+export type PropertyKind = 'home' | 'commercial' | 'short_term';
+export type PhotoRule = 'none' | 'allowed' | 'required';
+export type IssueKind = 'no_access' | 'damage' | 'supplies' | 'safety' | 'other';
 
 export type Property = {
   id: string;
@@ -35,7 +41,28 @@ export type Property = {
   longitude: number | null;
   geofence_m: number;
   access_notes: string | null;
+  kind: PropertyKind;
+  photo_rule: PhotoRule;
+  /** Owner-written directions for getting in. */
+  arrival_guide: string | null;
+  /** Written by the client through set_property_instructions. */
+  client_instructions: string | null;
+  /** null = not known yet. */
+  client_vacuum: boolean | null;
+  client_mop: boolean | null;
+  key_required: boolean;
   created_at: string;
+};
+
+export type JobIssue = {
+  id: string;
+  job_id: string;
+  reported_by: string | null;
+  kind: IssueKind;
+  note: string | null;
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
 };
 
 export type ChecklistTemplate = { id: string; name: string; created_at: string };
@@ -72,6 +99,8 @@ export type Job = {
   started_at: string | null;
   completed_at: string | null;
   price_cents: number | null;
+  /** Written by the client through set_job_client_note until the visit starts. */
+  client_note: string | null;
   created_at: string;
 };
 
@@ -128,7 +157,10 @@ export type ClockResult =
   | { ok: true; entry_id: string; distance_m: number | null; within: boolean | null; completed?: boolean }
   | { ok: false; reason: 'outside_geofence'; distance_m: number; geofence_m: number }
   | { ok: false; reason: 'checked_in_elsewhere'; job_id: string }
-  | { ok: false; reason: 'already_checked_in' | 'not_checked_in' | 'no_location' | 'job_closed' | 'agreement_required' };
+  | {
+      ok: false;
+      reason: 'already_checked_in' | 'not_checked_in' | 'no_location' | 'job_closed' | 'agreement_required' | 'after_photo_required';
+    };
 
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'declined';
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'void';
@@ -249,7 +281,21 @@ export type PayPreview = {
 
 /** Job row with the joins the list and detail screens select. */
 export type JobWithPlace = Job & {
-  property: (Pick<Property, 'id' | 'label' | 'address' | 'access_notes'> & {
+  property: (Pick<
+    Property,
+    | 'id'
+    | 'client_id'
+    | 'label'
+    | 'address'
+    | 'access_notes'
+    | 'kind'
+    | 'photo_rule'
+    | 'arrival_guide'
+    | 'client_instructions'
+    | 'client_vacuum'
+    | 'client_mop'
+    | 'key_required'
+  > & {
     client: Pick<Client, 'id' | 'name' | 'phone'> | null;
   }) | null;
 };

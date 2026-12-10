@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Empty, ErrorText, Heading, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chips, Empty, ErrorText, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { WEEKDAYS } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +34,16 @@ export default function ClientDetail() {
       ) as Detail,
     [id],
   );
+
+  async function setSharePhone(share: boolean) {
+    setActionError(null);
+    const { error } = await supabase.from('clients').update({ share_phone: share }).eq('id', id);
+    if (error) {
+      console.error('[client] share_phone update failed', error);
+      setActionError(error.message);
+    }
+    await reload();
+  }
 
   async function toggleRecurrence(r: Recurrence) {
     setActionError(null);
@@ -69,6 +79,22 @@ export default function ClientDetail() {
               : 'Add an email to give them portal access.'}
         </ThemedText>
       </Card>
+      {data.phone ? (
+        <Card>
+          <ThemedText type="smallBold">Cleaners can call this client</ThemedText>
+          <Chips
+            options={[
+              { value: 'no', label: 'No, they call the office' },
+              { value: 'yes', label: 'Yes, client agreed' },
+            ]}
+            value={data.share_phone ? 'yes' : 'no'}
+            onChange={(v) => setSharePhone(v === 'yes')}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            Only turn this on if the client agreed. Cleaners can always call the office.
+          </ThemedText>
+        </Card>
+      ) : null}
       <View style={styles.actions}>
         <View style={styles.flex}>
           <Button
