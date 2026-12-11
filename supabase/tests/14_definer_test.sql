@@ -68,7 +68,7 @@ select pg_temp.check(
          'handle_new_user', 'profiles_sync_member', 'stamp_time_entry_edit',
          'record_stripe_payment', 'purge_old_job_messages', 'purge_old_job_photos', 'photo_retention_days',
          'current_org', 'my_role', 'is_owner', 'is_org_member', 'switch_org',
-         'delete_my_account')),
+         'delete_my_account', 'sync_org_name', 'org_public')),
   'every security-definer function runs as cleanops_definer unless reviewed');
 
 select pg_temp.check(

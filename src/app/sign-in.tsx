@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,14 +7,25 @@ import { ThemedText } from '@/components/themed-text';
 import { BrandMark, Button, ErrorText, Field, Segmented } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { endSentence } from '@/lib/org';
 import { supabase } from '@/lib/supabase';
+import type { OrgPublic } from '@/lib/types';
+import { useLoad } from '@/lib/use-load';
 
 type Mode = 'sign-in' | 'sign-up';
 
 export default function SignIn() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<Mode>('sign-in');
+  // Arriving from a booking page (/b/<slug>): a new account joins that business.
+  const params = useLocalSearchParams<{ org?: string; mode?: string }>();
+  const bookingOrg = useLoad(async () => {
+    if (!params.org) return null;
+    const { data, error } = await supabase.rpc('org_public', { p_slug: params.org });
+    if (error) console.error('[sign-in] org_public failed', error);
+    return ((data ?? []) as OrgPublic[])[0] ?? null;
+  }, [params.org]).data;
+  const [mode, setMode] = useState<Mode>(params.mode === 'sign-up' ? 'sign-up' : 'sign-in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -33,7 +45,9 @@ export default function SignIn() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim() || null } },
+          options: {
+            data: { full_name: fullName.trim() || null, ...(bookingOrg ? { org_slug: bookingOrg.slug } : {}) },
+          },
         });
         if (error) setError(error.message);
         // With email confirmation on, Supabase returns a user but no session until the link is clicked.
@@ -64,7 +78,11 @@ export default function SignIn() {
           <Text style={styles.heroTitle}>
             {mode === 'sign-in' ? 'Welcome back' : 'Create your account'}
           </Text>
-          <Text style={styles.heroBody}>Your cleanings, schedule and payments in one place.</Text>
+          <Text style={styles.heroBody}>
+            {bookingOrg
+              ? `Booking with ${endSentence(bookingOrg.name)}`
+              : 'Your cleanings, schedule and payments in one place.'}
+          </Text>
         </View>
 
         <View style={styles.cardWrap}>

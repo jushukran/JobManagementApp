@@ -16,7 +16,7 @@ export type PropertyOption = {
 export async function fetchJobOptions() {
   const [cleaners, templates, properties] = await Promise.all([
     supabase
-      .from('profiles')
+      .from('org_people')
       .select('id, full_name, email, ok_with_dogs, ok_with_cats')
       .eq('role', 'cleaner')
       .is('deactivated_at', null)

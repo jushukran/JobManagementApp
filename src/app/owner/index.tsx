@@ -16,6 +16,7 @@ import { TimesheetView } from '@/components/timesheet-view';
 import { Card, Icon, Screen, TabBar, type IconName, type TabItem } from '@/components/ui';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { useLoad } from '@/lib/use-load';
 
@@ -41,6 +42,7 @@ const TITLES: Record<MainTab, string> = {
 
 export default function OwnerHome() {
   const theme = useTheme();
+  const { org } = useAuth();
   const [tab, setTab] = useState<MainTab>('schedule');
   const [more, setMore] = useState<MoreTab | null>(null);
 
@@ -67,7 +69,7 @@ export default function OwnerHome() {
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       <Stack.Screen
         options={{
-          title: sub ? sub.label : tab === 'schedule' ? Brand.name : TITLES[tab],
+          title: sub ? sub.label : tab === 'schedule' ? (org?.name ?? Brand.name) : TITLES[tab],
           headerLeft: sub
             ? () => (
                 <Pressable accessibilityRole="button" accessibilityLabel="Back to More" onPress={() => setMore(null)} style={styles.back}>

@@ -23,11 +23,25 @@ export type Profile = {
 
 export type Organization = {
   id: string;
+  /** Booking link: /b/<slug>. */
   slug: string;
+  /** Follows business_settings.business_name (trigger). */
   name: string;
   timezone: string;
+  /** #RRGGBB or null for the default palette. */
+  brand_primary: string | null;
+  brand_accent: string | null;
+  brand_header: string | null;
+  /** Object name in the public org-assets bucket: `<org_id>/…`. */
+  logo_path: string | null;
   created_at: string;
 };
+
+/** org_public(slug): what a booking page may show about an org. */
+export type OrgPublic = Pick<
+  Organization,
+  'id' | 'slug' | 'name' | 'brand_primary' | 'brand_accent' | 'brand_header' | 'logo_path'
+>;
 
 /** Source of truth for a user's role in one org. Tenant rows also carry org_id (not mirrored here). */
 export type OrgMember = {

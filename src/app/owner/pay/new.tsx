@@ -41,7 +41,7 @@ export default function NewPayStatement() {
   const cleaners = useLoad(
     async () =>
       must(
-        await supabase.from('profiles').select('id, full_name, email, hourly_rate_cents, deactivated_at').eq('role', 'cleaner').order('full_name'),
+        await supabase.from('org_people').select('id, full_name, email, hourly_rate_cents, deactivated_at').eq('role', 'cleaner').order('full_name'),
       ) as Cleaner[],
     [],
   );

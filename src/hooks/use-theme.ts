@@ -3,12 +3,15 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useMemo } from 'react';
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useActiveOrg } from '@/lib/auth';
+import { brandPalette } from '@/lib/brand';
+
+/** The palette for the current scheme, with the active org's brand colours over the defaults. */
 export function useTheme() {
   const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  const org = useActiveOrg();
+  return useMemo(() => brandPalette(scheme === 'dark', org), [scheme, org]);
 }

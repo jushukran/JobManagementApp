@@ -2,11 +2,24 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
 
 import { supabase } from '@/lib/supabase';
-import type { Profile } from '@/lib/types';
+import type { Organization, Profile, UserRole } from '@/lib/types';
+
+export type Membership = {
+  org_id: string;
+  role: UserRole;
+  hourly_rate_cents: number | null;
+  deactivated_at: string | null;
+  organization: Organization;
+};
 
 type AuthState = {
   session: Session | null;
+  /** Role, rate and deactivated_at come from the membership of the active org, not the profile's own columns. */
   profile: Profile | null;
+  /** The org the user acts in (profiles.active_org_id), or null when they are no longer a member of it. */
+  org: Organization | null;
+  memberships: Membership[];
+  switchOrg: (orgId: string) => Promise<void>;
   /** True until the stored session (and its profile) has been read once. */
   loading: boolean;
   profileError: string | null;
@@ -22,27 +35,52 @@ export function useAuth() {
   return value;
 }
 
+/** The active org's branding source; null outside the provider or before sign-in. */
+export function useActiveOrg() {
+  return use(AuthContext)?.org ?? null;
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) {
       setProfile(null);
+      setMemberships([]);
       setProfileError(null);
       return;
     }
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+    const [profileRes, membersRes] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', userId).single(),
+      supabase
+        .from('org_members')
+        .select('org_id, role, hourly_rate_cents, deactivated_at, organization:organizations(*)')
+        .eq('user_id', userId),
+    ]);
+    const error = profileRes.error ?? membersRes.error;
     if (error) {
       console.error('[auth] loading profile failed', error);
       setProfileError(error.message);
       setProfile(null);
-    } else {
-      setProfileError(null);
-      setProfile(data as Profile);
+      setMemberships([]);
+      return;
     }
+    const own = profileRes.data as Profile;
+    const list = (membersRes.data ?? []) as unknown as Membership[];
+    const active = list.find((m) => m.org_id === own.active_org_id);
+    setProfileError(null);
+    setMemberships(list);
+    // profiles.role mirrors only one org; the membership of the active org is the truth.
+    setProfile({
+      ...own,
+      role: active?.role ?? 'pending',
+      hourly_rate_cents: active ? active.hourly_rate_cents : own.hourly_rate_cents,
+      deactivated_at: active ? active.deactivated_at : own.deactivated_at,
+    });
   }, []);
 
   useEffect(() => {
@@ -73,6 +111,20 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const refreshProfile = useCallback(() => loadProfile(session?.user.id), [loadProfile, session]);
 
+  const switchOrg = useCallback(
+    async (orgId: string) => {
+      const { error } = await supabase.rpc('switch_org', { p_org: orgId });
+      if (error) {
+        console.error('[auth] switch_org failed', error);
+        throw new Error(error.message);
+      }
+      await loadProfile(session?.user.id);
+    },
+    [loadProfile, session],
+  );
+
+  const org = memberships.find((m) => m.org_id === profile?.active_org_id)?.organization ?? null;
+
   const signOut = useCallback(async () => {
     // 'local': sign out this device only. supabase-js defaults to 'global', which ended the owner's
     // session everywhere whenever they signed out on their phone.
@@ -81,7 +133,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   return (
-    <AuthContext value={{ session, profile, loading, profileError, refreshProfile, signOut }}>
+    <AuthContext value={{ session, profile, org, memberships, switchOrg, loading, profileError, refreshProfile, signOut }}>
       {children}
     </AuthContext>
   );

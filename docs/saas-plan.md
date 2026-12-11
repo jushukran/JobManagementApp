@@ -144,7 +144,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 |---|---|---|
 | 1 | ✅ built: tenancy core: org tables, helpers, `org_id` + composite FKs, policies, per-org uniques/numbering, `handle_new_user`, catalog test, org-B fixture | +59 (522) |
 | 2 | ✅ built: RPC audit via the `cleanops_definer` role (below); `org_today` timezone moved to phase 3 | +19 (541) |
-| 3 | App: `org_settings` reads, org switcher, BrandProvider, booking portal `/b/<slug>` | +10 (UI preview per role) |
+| 3 | ✅ built: app org-aware — role from membership, switcher, brand palette, settings branding, booking `/b/<slug>`, `org_people`, org time zone | +31 (572) |
 | 4 | Create business + invites (`create_organization`, `org_invites`, `accept_invite`, seed data) | +40 |
 | 5 | Storage prefix + photo move script (dry run, then live) | +20 |
 | 6 | Stripe Connect (onboarding, checkout on behalf of the account, webhook `event.account` check) | +15 |
@@ -216,3 +216,24 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
 - Live caveat: Supabase's `postgres` is not a superuser, so the migration grants `cleanops_definer` CREATE on
   `public` (needed to receive function ownership). Rehearse live inside a transaction that rolls back first.
 - Not yet org-aware (phase 3): `America/Toronto` in insights/recurrences/Stripe dates; `profiles.role` mirror.
+
+## Phase 3 as built (2026-12-10)
+
+- DB (`20261219000000_org_app.sql`, test 15): `organizations.brand_primary/accent/header` + `logo_path` (public
+  `org-assets` bucket, owner writes `<org_id>/…` only), `update_organization` (slug, time zone, colours, logo),
+  `org_public(slug)` for the booking page (anon), `org_people` view (membership role/rate per org, invoker RLS),
+  signup metadata `org_slug` joins that org (owner-by-first-signup stays org #1 only), and `org_timezone()`
+  replaces every hard-coded `America/Toronto` (incl. parameter defaults). `toronto_today()` keeps its name.
+- App: `useAuth()` exposes `org`, `memberships`, `switchOrg`; `profile.role/rate/deactivated_at` come from the active
+  membership. `useTheme()` overlays the org's colours (`src/lib/brand.ts`, contrast-picked text). Account menu shows
+  the business and switches between them. People pickers read `org_people`. Settings → Branding and booking link.
+  `/b/<slug>` landing → sign-in with `?org=` passes `org_slug` on sign-up.
+- Not yet: an already-signed-in user can't join a second org from a booking link (needs invites, phase 4).
+
+## Fix to phase 1: one FK path (2026-12-10)
+
+- Phase 1's `(org_id, col)` twin FKs gave PostgREST two relationships per pair, so every embed between tenant
+  tables failed (PGRST201, HTTP 300) from phase 1 until this fix. `20261220000000_single_fk_path.sql` (test 16)
+  drops each original single-column FK; the composite one takes its name and on-delete action (SET NULL names the
+  column). FKs to profiles keep their org_members twins (different table). Applied live with phase 3; after live DDL
+  run `notify pgrst, 'reload schema'`. Browsers that cached a 300 need a reload that bypasses the cache.

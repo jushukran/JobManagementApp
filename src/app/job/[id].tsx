@@ -50,7 +50,7 @@ export default function JobDetail() {
       supabase.from('job_checklist_items').select('*').eq('job_id', id).order('position'),
       isOwner
         ? supabase
-            .from('profiles')
+            .from('org_people')
             .select('id, full_name, email, ok_with_dogs, ok_with_cats')
             .eq('role', 'cleaner')
             .is('deactivated_at', null)

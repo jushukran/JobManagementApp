@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,8 +35,11 @@ function initials(name: string) {
 export function AccountButton() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile, session, signOut } = useAuth();
+  const { profile, session, signOut, org, memberships, switchOrg } = useAuth();
   const [open, setOpen] = useState(false);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const otherOrgs = memberships.filter((m) => m.org_id !== org?.id);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -50,6 +54,22 @@ export function AccountButton() {
     setOpen(false);
     setConfirming(false);
     setDeleteError(null);
+    setSwitchError(null);
+  }
+
+  async function switchTo(orgId: string) {
+    setSwitching(orgId);
+    setSwitchError(null);
+    try {
+      await switchOrg(orgId);
+      close();
+      // Every screen's data belongs to the previous org; start over from the new role's home.
+      router.replace('/');
+    } catch (e) {
+      setSwitchError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSwitching(null);
+    }
   }
 
   async function deleteAccount() {
@@ -115,6 +135,30 @@ export function AccountButton() {
               Signed in as
             </ThemedText>
             <Badge label={role.label} tone={role.tone} />
+            {org ? (
+              <ThemedText type="small" numberOfLines={1}>
+                at {org.name}
+              </ThemedText>
+            ) : null}
+            {otherOrgs.length > 0 && !confirming ? (
+              <>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Switch business
+                </ThemedText>
+                {otherOrgs.map((m) => (
+                  <Button
+                    key={m.org_id}
+                    title={`${m.organization.name} · ${ROLE[m.role].label}`}
+                    icon="repeat"
+                    variant="secondary"
+                    busy={switching === m.org_id}
+                    disabled={switching !== null}
+                    onPress={() => switchTo(m.org_id)}
+                  />
+                ))}
+                <ErrorText>{switchError}</ErrorText>
+              </>
+            ) : null}
             {confirming && roleKey !== 'owner' ? (
               <>
                 <ThemedText type="smallBold" style={styles.name}>

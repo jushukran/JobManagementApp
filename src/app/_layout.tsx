@@ -6,16 +6,18 @@ import { StyleSheet, useColorScheme, View } from 'react-native';
 import { accountHeaderRight } from '@/components/account-button';
 import { detailScreenOptions } from '@/components/header-home';
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useStackOptions } from '@/hooks/use-stack-options';
-import { AuthProvider, useAuth } from '@/lib/auth';
+import { AuthProvider, useActiveOrg, useAuth } from '@/lib/auth';
+import { brandPalette } from '@/lib/brand';
+import type { Organization } from '@/lib/types';
 import { supabaseConfigured } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
-function navigationTheme(dark: boolean): Theme {
+function navigationTheme(dark: boolean, org: Organization | null): Theme {
   const base = dark ? DarkTheme : DefaultTheme;
-  const c = Colors[dark ? 'dark' : 'light'];
+  const c = brandPalette(dark, org);
   return {
     ...base,
     colors: { ...base.colors, primary: c.tint, background: c.background, card: c.header, text: c.onHeader, border: c.border },
@@ -23,18 +25,24 @@ function navigationTheme(dark: boolean): Theme {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  return (
-    <ThemeProvider value={navigationTheme(colorScheme === 'dark')}>
-      {supabaseConfigured ? (
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-      ) : (
-        <SetupNeeded />
-      )}
-    </ThemeProvider>
+  return supabaseConfigured ? (
+    <AuthProvider>
+      <BrandedNavigation>
+        <RootNavigator />
+      </BrandedNavigation>
+    </AuthProvider>
+  ) : (
+    <BrandedNavigation>
+      <SetupNeeded />
+    </BrandedNavigation>
   );
+}
+
+/** Header and navigation colours follow the active org's brand (defaults before sign-in). */
+function BrandedNavigation({ children }: { children: React.ReactNode }) {
+  const colorScheme = useColorScheme();
+  const org = useActiveOrg();
+  return <ThemeProvider value={navigationTheme(colorScheme === 'dark', org)}>{children}</ThemeProvider>;
 }
 
 // Guards here only decide which screens render. Data access is enforced by row-level
@@ -55,6 +63,8 @@ function RootNavigator() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* Public booking page for an org: /b/<slug>. */}
+      <Stack.Screen name="b/[slug]" options={{ headerShown: false }} />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>

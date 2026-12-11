@@ -1,8 +1,14 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
+import { isHexColor } from '@/lib/brand';
+import { bookingLink, logoUrl, uploadLogo } from '@/lib/org';
 import { formatDay } from '@/lib/format';
 import { formatRate, parseRate } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -23,6 +29,7 @@ export function SettingsTab() {
   return (
     <Screen>
       <BusinessForm />
+      <BrandingForm />
       <Agreement />
       <Button title="Sign out" variant="secondary" onPress={signOut} />
     </Screen>
@@ -30,6 +37,7 @@ export function SettingsTab() {
 }
 
 function BusinessForm() {
+  const { refreshProfile } = useAuth();
   const [form, setForm] = useState<Record<string, string>>({});
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -84,6 +92,8 @@ function BusinessForm() {
       return;
     }
     setSaved(true);
+    // The org's display name follows the business name; pick it up for the header.
+    await refreshProfile();
   }
 
   if (!data) return loading ? <Loading /> : <ErrorText>{loadError}</ErrorText>;
@@ -154,6 +164,144 @@ function BusinessForm() {
   );
 }
 
+const SLUG = /^[a-z0-9][a-z0-9-]{1,62}$/;
+
+/** Booking link, time zone, colours and logo of the active org (update_organization). */
+function BrandingForm() {
+  const theme = useTheme();
+  const { org, refreshProfile } = useAuth();
+  const [slug, setSlug] = useState(org?.slug ?? '');
+  const [timezone, setTimezone] = useState(org?.timezone ?? 'America/Toronto');
+  const [primary, setPrimary] = useState(org?.brand_primary ?? '');
+  const [accent, setAccent] = useState(org?.brand_accent ?? '');
+  const [header, setHeader] = useState(org?.brand_header ?? '');
+  const [logo, setLogo] = useState<string | null>(org?.logo_path ?? null);
+  const [busy, setBusy] = useState<'save' | 'logo' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  if (!org) return null;
+
+  const cleanSlug = slug.trim().toLowerCase();
+  const colourOk = (v: string) => v.trim() === '' || isHexColor(v.trim());
+  const valid = SLUG.test(cleanSlug) && timezone.trim() !== '' && colourOk(primary) && colourOk(accent) && colourOk(header);
+  const edit = (setter: (v: string) => void) => (v: string) => {
+    setSaved(false);
+    setter(v);
+  };
+
+  async function pickLogo() {
+    setBusy('logo');
+    setError(null);
+    try {
+      const path = await uploadLogo(org!.id);
+      if (path) {
+        setSaved(false);
+        setLogo(path);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function save() {
+    setBusy('save');
+    setError(null);
+    const { error } = await supabase.rpc('update_organization', {
+      p_slug: cleanSlug,
+      p_timezone: timezone.trim(),
+      p_brand_primary: primary.trim(),
+      p_brand_accent: accent.trim(),
+      p_brand_header: header.trim(),
+      p_logo_path: logo ?? '',
+    });
+    setBusy(null);
+    if (error) {
+      console.error('[settings] update_organization failed', error);
+      setError(error.message);
+      return;
+    }
+    setSaved(true);
+    await refreshProfile();
+  }
+
+  const swatch = (value: string) =>
+    isHexColor(value.trim()) ? (
+      <View style={[styles.swatch, { backgroundColor: value.trim(), borderColor: theme.border }]} />
+    ) : null;
+  const url = logoUrl(logo);
+
+  return (
+    <>
+      <Heading>Branding and booking link</Heading>
+      <Field
+        label="Booking link"
+        value={slug}
+        onChangeText={edit(setSlug)}
+        autoCapitalize="none"
+        hint={`New customers book at ${bookingLink(cleanSlug || 'your-name')}`}
+      />
+      <Field
+        label="Time zone"
+        value={timezone}
+        onChangeText={edit(setTimezone)}
+        autoCapitalize="none"
+        hint="Recurring job times and “today” use this zone, e.g. America/Toronto or America/Vancouver."
+      />
+      <View style={styles.colourRow}>
+        <View style={styles.flex}>
+          <Field label="Button colour" value={primary} onChangeText={edit(setPrimary)} autoCapitalize="none" placeholder="#1D65B9" />
+        </View>
+        {swatch(primary)}
+      </View>
+      <View style={styles.colourRow}>
+        <View style={styles.flex}>
+          <Field label="Accent colour" value={accent} onChangeText={edit(setAccent)} autoCapitalize="none" placeholder="#FFE823" />
+        </View>
+        {swatch(accent)}
+      </View>
+      <View style={styles.colourRow}>
+        <View style={styles.flex}>
+          <Field label="Header colour" value={header} onChangeText={edit(setHeader)} autoCapitalize="none" placeholder="#0F3664" />
+        </View>
+        {swatch(header)}
+      </View>
+      <ThemedText type="small" themeColor="textSecondary">
+        Colours as #RRGGBB; leave blank for the default. Text on them switches between white and dark automatically.
+      </ThemedText>
+      {url ? <Image source={{ uri: url }} style={styles.logo} contentFit="contain" accessibilityLabel="Business logo" /> : null}
+      <Button title={logo ? 'Change logo' : 'Add logo'} icon="image" variant="secondary" busy={busy === 'logo'} onPress={pickLogo} />
+      {logo ? (
+        <Button
+          title="Remove logo"
+          variant="secondary"
+          onPress={() => {
+            setSaved(false);
+            setLogo(null);
+          }}
+        />
+      ) : null}
+      {!valid ? <ErrorText>Booking link: 2–63 lowercase letters, digits or dashes. Colours as #RRGGBB.</ErrorText> : null}
+      <ErrorText>{error}</ErrorText>
+      {saved ? (
+        <ThemedText type="small" themeColor="success">
+          Saved.
+        </ThemedText>
+      ) : null}
+      <Button title="Save branding" disabled={!valid || busy !== null} busy={busy === 'save'} onPress={save} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  colourRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  swatch: { width: 36, height: 36, borderRadius: Radius.sm, borderWidth: StyleSheet.hairlineWidth, marginTop: Spacing.three },
+  logo: { width: 160, height: 80, alignSelf: 'flex-start' },
+});
+
 function Agreement() {
   const [title, setTitle] = useState('Independent contractor agreement');
   const [body, setBody] = useState('');
@@ -165,7 +313,7 @@ function Agreement() {
     const [current, signatures, cleaners] = await Promise.all([
       supabase.from('contractor_agreements').select('*').order('version', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('agreement_acceptances').select('agreement_id, cleaner_id'),
-      supabase.from('profiles').select('id').eq('role', 'cleaner').is('deactivated_at', null),
+      supabase.from('org_people').select('id').eq('role', 'cleaner').is('deactivated_at', null),
     ]);
     const agreement = must(current) as ContractorAgreement | null;
     const signed = (must(signatures) as { agreement_id: string; cleaner_id: string }[]).filter(

@@ -23,7 +23,7 @@ export function TeamTab() {
   const [actionError, setActionError] = useState<string | null>(null);
   const { data, error, loading, reload } = useLoad(async () => {
     const [profiles, signedIds] = await Promise.all([
-      supabase.from('profiles').select('*').order('created_at'),
+      supabase.from('org_people').select('*').order('created_at'),
       // ids of cleaners who signed the current agreement; null when none is published
       supabase.rpc('current_agreement_id').then(async ({ data: agreementId, error }) => {
         if (error) throw new Error(error.message);
