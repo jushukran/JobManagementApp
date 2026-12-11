@@ -1,11 +1,16 @@
 // Receives Stripe webhooks and records paid Checkout sessions against their invoice.
 //
+// Two endpoints can point here: the platform's own (org #1's payments) and the Connect endpoint ("events on
+// connected accounts"), each with its own signing secret. Connect events carry event.account; the database
+// records a payment only when that account belongs to the invoice's business (record_stripe_payment).
+// account.updated keeps each business's "can take charges" flag current.
+//
 // Deploy with --no-verify-jwt: Stripe can't send a Supabase JWT, so authenticity comes from
 // the Stripe-Signature header instead. Recording is idempotent in the database
 // (record_stripe_payment), so Stripe's retries are safe.
 //
-// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET. SUPABASE_URL and the project's secret key
-// are provided by Supabase.
+// Env: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (platform endpoint), STRIPE_CONNECT_WEBHOOK_SECRET (Connect
+// endpoint; optional until Connect is set up). SUPABASE_URL and the project's secret key are provided by Supabase.
 
 import Stripe from 'npm:stripe@17';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -49,18 +54,40 @@ Deno.serve(async (req) => {
 
   // The signature covers the exact raw body, so read it as text before parsing.
   const body = await req.text();
-  let event: Stripe.Event;
-  try {
-    event = await stripe.webhooks.constructEventAsync(
-      body,
-      signature,
-      requireEnv('STRIPE_WEBHOOK_SECRET'),
-      undefined,
-      cryptoProvider,
-    );
-  } catch (e) {
-    console.error('[stripe-webhook] signature check failed', e);
+  const secrets = [requireEnv('STRIPE_WEBHOOK_SECRET'), Deno.env.get('STRIPE_CONNECT_WEBHOOK_SECRET')].filter(
+    (s): s is string => !!s,
+  );
+  let event: Stripe.Event | null = null;
+  const failures: string[] = [];
+  for (const secret of secrets) {
+    try {
+      event = await stripe.webhooks.constructEventAsync(body, signature, secret, undefined, cryptoProvider);
+      break;
+    } catch (e) {
+      // Usually just the other endpoint's secret; reported below only if no secret verifies the body.
+      failures.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (!event) {
+    console.error('[stripe-webhook] signature check failed for every configured secret', failures);
     return json({ error: 'invalid signature' }, 400);
+  }
+
+  const admin = createClient(requireEnv('SUPABASE_URL'), projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {
+    auth: { persistSession: false },
+  });
+
+  if (event.type === 'account.updated') {
+    const account = event.data.object as Stripe.Account;
+    const { data: known, error } = await admin.rpc('set_stripe_charges_enabled', {
+      p_account: account.id,
+      p_enabled: account.charges_enabled,
+    });
+    if (error) {
+      console.error('[stripe-webhook] updating account status failed', account.id, error);
+      return json({ error: 'could not update account' }, 500);
+    }
+    return json({ account: account.id, known, charges_enabled: account.charges_enabled });
   }
 
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded') {
@@ -83,16 +110,19 @@ Deno.serve(async (req) => {
     return json({ ignored: 'unexpected currency or amount' });
   }
 
-  const admin = createClient(requireEnv('SUPABASE_URL'), projectKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), {
-    auth: { persistSession: false },
-  });
   const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
   const { data, error } = await admin.rpc('record_stripe_payment', {
     p_invoice_id: invoiceId,
     p_amount_cents: session.amount_total,
     p_session_id: session.id,
     p_payment_intent: paymentIntent ?? null,
+    p_account: event.account ?? null,
   });
+  if (error && /does not belong|own Stripe account/.test(error.message)) {
+    // Permanent: the paying account isn't this invoice's business. Retrying can't fix it; a human must look.
+    console.error('[stripe-webhook] payment from the wrong Stripe account', session.id, event.account, error.message);
+    return json({ ignored: 'account does not match the invoice' });
+  }
   if (error) {
     // A 5xx makes Stripe retry later, which is what we want for a transient database error.
     console.error('[stripe-webhook] recording payment failed', session.id, error);

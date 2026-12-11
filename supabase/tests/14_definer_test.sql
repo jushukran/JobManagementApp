@@ -69,7 +69,8 @@ select pg_temp.check(
          'record_stripe_payment', 'purge_old_job_messages', 'purge_old_job_photos', 'photo_retention_days',
          'current_org', 'my_role', 'is_owner', 'is_org_member', 'switch_org',
          'delete_my_account', 'sync_org_name', 'org_public',
-         'create_organization', 'accept_invite', 'my_invites', 'join_org', 'join_member', 'caller_email')),
+         'create_organization', 'accept_invite', 'my_invites', 'join_org', 'join_member', 'caller_email',
+         'set_stripe_account', 'set_stripe_charges_enabled')),
   'every security-definer function runs as cleanops_definer unless reviewed');
 
 select pg_temp.check(
@@ -232,7 +233,11 @@ select pg_temp.check((select org_id from public.invoices where id = current_sett
 reset role;
 select pg_temp.act_as('');
 set role service_role;
-select public.record_stripe_payment(current_setting('t.b_inv')::uuid, 500, 'cs_test_org_b', 'pi_test_org_b');
+reset role;
+update public.organizations set stripe_account_id = 'acct_testorgb', stripe_charges_enabled = true
+ where id = 'b0000000-0000-4000-8000-000000000000';
+set role service_role;
+select public.record_stripe_payment(current_setting('t.b_inv')::uuid, 500, 'cs_test_org_b', 'pi_test_org_b', 'acct_testorgb');
 reset role;
 select pg_temp.check((select org_id from public.payments where stripe_session_id = 'cs_test_org_b')
                      = 'b0000000-0000-4000-8000-000000000000',

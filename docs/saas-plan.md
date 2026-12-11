@@ -147,7 +147,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | 3 | ✅ built: app org-aware — role from membership, switcher, brand palette, settings branding, booking `/b/<slug>`, `org_people`, org time zone | +31 (572) |
 | 4 | ✅ built: create business + invites (`create_organization`, `org_invites`, `accept_invite`, `join_org`) | +46 (632) |
 | 5 | ✅ built: photo names `<org>/<job>/<file>` (old form accepted until it expires; no move needed) | +17 (649) |
-| 6 | Stripe Connect (onboarding, checkout on behalf of the account, webhook `event.account` check) | +15 |
+| 6 | ✅ built: Stripe Connect (onboarding, direct charges on the business's account, webhook account check) | +22 (671) |
 | 7 | SaaS billing + `org_active` gating | +25 |
 | 8 | Contract migration, neutral store app, landing/sign-up page | +10 |
 
@@ -265,3 +265,18 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
   retention. Moving would need the secret key and would restart the retention clock (age counts from the object's
   `created_at`). Follow-up migration after 2027-03-09: confirm no old-form object or row is left, then drop the
   old form from `job_id_from_path`, `photo_path_in_org` and `job_photos_path_check`.
+
+## Phase 6 as built (2026-12-10)
+
+- DB (`20261223000000_stripe_connect.sql`, test 19): `organizations.stripe_account_id` / `stripe_charges_enabled`
+  (written only by service-role `set_stripe_account` / `set_stripe_charges_enabled`); `card_payments_ready()`;
+  `record_stripe_payment(..., p_account)` refuses a payment whose Stripe account isn't the invoice's business's
+  (null = platform account, allowed only for org #1 while it has no connected account). The old 4-argument form is
+  dropped; the deployed webhook's 4-argument call still resolves (default null), so the migration can go first.
+- Functions: new `stripe-connect` (owner-only: creates the Standard account once, returns an Account Link; `status`
+  refreshes `charges_enabled`); `create-checkout` creates the session `{ stripeAccount }` (platform for org #1) and
+  refuses businesses that aren't ready; `stripe-webhook` accepts the platform and Connect signing secrets, passes
+  `event.account`, handles `account.updated`, and acknowledges (logs, no retry) a payment from the wrong account.
+- App: Settings → "Stripe account" card (connect / finish setup / status); the invoice's "Pay online by card" shows
+  only when `card_payments_ready()`.
+- Deviation from §8 step 6: org #1 is not connected; it stays on the platform account, which is its own account.

@@ -1,5 +1,9 @@
 // Creates a Stripe Checkout session for the balance of a sent invoice.
 //
+// The session is created on the invoice's business's own connected Stripe account (Stripe Connect, direct
+// charge), so the money goes to that business. Org #1 is the platform's own business and charges on the
+// platform account. A business that hasn't connected an account that can take charges gets a clear refusal.
+//
 // Runs as the signed-in caller (their JWT is forwarded), so row-level security decides whether
 // they may see the invoice: the owner, or the invoice's own client. The amount always comes from
 // the database, never from the request.
@@ -41,6 +45,7 @@ function projectKey(newStyleVar: 'SUPABASE_PUBLISHABLE_KEYS' | 'SUPABASE_SECRET_
   return requireEnv(legacyVar);
 }
 
+const DEFAULT_ORG_ID = '00000000-0000-4000-8000-000000000001';
 const stripe = new Stripe(requireEnv('STRIPE_SECRET_KEY'), { httpClient: Stripe.createFetchHttpClient() });
 
 Deno.serve(async (req) => {
@@ -65,7 +70,7 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: 'Sign in to pay this invoice.' }, 401);
 
     const [{ data: invoice, error: invoiceError }, { data: settings, error: settingsError }] = await Promise.all([
-      db.from('invoices').select('id, number, status, total_cents, paid_cents').eq('id', invoiceId).maybeSingle(),
+      db.from('invoices').select('id, org_id, number, status, total_cents, paid_cents').eq('id', invoiceId).maybeSingle(),
       db.from('business_settings').select('business_name, online_payments_enabled').maybeSingle(),
     ]);
     if (invoiceError) throw invoiceError;
@@ -75,6 +80,19 @@ Deno.serve(async (req) => {
       return json({ error: 'Online payments are turned off. Please pay by e-transfer or another method.' }, 403);
     }
     if (invoice.status !== 'sent') return json({ error: 'This invoice is not awaiting payment.' }, 409);
+
+    // Members can read their business's row; the invoice is only visible inside its business anyway.
+    const { data: org, error: orgError } = await db
+      .from('organizations')
+      .select('id, stripe_account_id, stripe_charges_enabled')
+      .eq('id', invoice.org_id)
+      .single();
+    if (orgError) throw orgError;
+    const onPlatform = org.id === DEFAULT_ORG_ID && !org.stripe_account_id;
+    if (!onPlatform && !(org.stripe_account_id && org.stripe_charges_enabled)) {
+      return json({ error: "Card payments aren't set up for this business yet. Please pay another way." }, 403);
+    }
+    const stripeAccount: string | undefined = onPlatform ? undefined : org.stripe_account_id;
 
     const balance = invoice.total_cents - invoice.paid_cents;
     if (balance <= 0) return json({ error: 'Nothing is owing on this invoice.' }, 409);
@@ -95,14 +113,14 @@ Deno.serve(async (req) => {
           },
         ],
         client_reference_id: invoice.id,
-        metadata: { invoice_id: invoice.id, invoice_number: invoice.number },
-        payment_intent_data: { metadata: { invoice_id: invoice.id, invoice_number: invoice.number } },
+        metadata: { invoice_id: invoice.id, invoice_number: invoice.number, org_id: org.id },
+        payment_intent_data: { metadata: { invoice_id: invoice.id, invoice_number: invoice.number, org_id: org.id } },
         success_url: `${appUrl}/invoice/${invoice.id}?payment=success`,
         cancel_url: `${appUrl}/invoice/${invoice.id}?payment=cancelled`,
       },
       // Repeated taps for the same balance reuse one session (Stripe keeps keys for 24 h),
       // so a client can't accidentally open two payable sessions for the same amount.
-      { idempotencyKey: `checkout-${invoice.id}-${balance}` },
+      { idempotencyKey: `checkout-${invoice.id}-${balance}-${stripeAccount ?? 'platform'}`, stripeAccount },
     );
 
     return json({ url: session.url });

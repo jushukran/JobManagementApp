@@ -82,24 +82,32 @@ These rules live in the database (`supabase/migrations/`), not just the app, so 
 
 ### Card payments with Stripe (optional)
 
-Card payments use two small server functions (`supabase/functions/*/index.ts`, one file each) that hold your
-Stripe secret key. Use Stripe **test mode** first.
+Card payments use three small server functions (`supabase/functions/*/index.ts`, one file each) that hold the
+platform's Stripe secret key. Each business's payments go to **its own** Stripe account (Stripe Connect,
+Standard accounts, direct charges); the first business (org #1) charges on the platform account itself.
+Use Stripe **test mode** first.
 
-1. **Secrets** (Supabase → Edge Functions → Secrets): `STRIPE_SECRET_KEY` = your Stripe test secret key
-   (`sk_test_…`), and `APP_URL` = `https://jushukran.github.io/JobManagementApp` (where Stripe sends clients
-   back after paying).
-2. **Functions** (Edge Functions → Deploy a new function → Via Editor): create `create-checkout` and
-   `stripe-webhook`, pasting each `index.ts`. In each function's Settings turn **off** "Verify JWT with legacy
-   secret": projects that sign sessions with the new ECC keys fail that check, so `create-checkout` verifies
-   the signed-in user itself and `stripe-webhook` verifies Stripe's signature.
-   With the Supabase CLI instead: `supabase functions deploy <name> --no-verify-jwt` for both.
-3. **Webhook** (Stripe → Developers → Webhooks): endpoint
+1. **Secrets** (Supabase → Edge Functions → Secrets): `STRIPE_SECRET_KEY` = the platform's Stripe test secret
+   key (`sk_test_…`), and `APP_URL` = `https://jushukran.github.io/JobManagementApp` (where Stripe sends people
+   back after paying or onboarding).
+2. **Functions** (Edge Functions → Deploy a new function → Via Editor): `create-checkout`, `stripe-webhook` and
+   `stripe-connect`, pasting each `index.ts`. In each function's Settings turn **off** "Verify JWT with legacy
+   secret": projects that sign sessions with the new ECC keys fail that check, so `create-checkout` and
+   `stripe-connect` verify the signed-in user themselves and `stripe-webhook` verifies Stripe's signature.
+   With the Supabase CLI instead: `supabase functions deploy <name> --no-verify-jwt` for each.
+3. **Platform webhook** (Stripe → Developers → Webhooks → "Your account"): endpoint
    `https://<your-project-ref>.supabase.co/functions/v1/stripe-webhook`, events
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into
-   the Supabase secret `STRIPE_WEBHOOK_SECRET`.
-4. In the app: Settings → Online card payments → On. Test with card `4242 4242 4242 4242`.
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Its signing secret goes in
+   `STRIPE_WEBHOOK_SECRET`.
+4. **Connect** (only for businesses other than org #1): turn on Connect in Stripe (Settings → Connect, platform
+   profile), then add a second webhook endpoint with the same URL for **"Connected accounts"**, events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `account.updated`. Its signing
+   secret goes in `STRIPE_CONNECT_WEBHOOK_SECRET`.
+5. In the app, as each business's owner: Settings → Stripe account → Connect Stripe (not shown for org #1),
+   finish Stripe's onboarding, then Online card payments → On. Test with card `4242 4242 4242 4242`.
 
-Payments are recorded only by the webhook, after Stripe confirms them; repeats are ignored.
+Payments are recorded only by the webhook, after Stripe confirms them, and only when the paying Stripe
+account belongs to the invoice's business; repeats are ignored.
 
 ### Typical first run
 
@@ -115,7 +123,7 @@ Payments are recorded only by the webhook, after Stripe confirms them; repeats a
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 649 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 671 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

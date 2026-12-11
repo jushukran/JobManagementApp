@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { StripeConnectCard } from '@/components/owner/stripe-connect-card';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -148,9 +149,9 @@ function BusinessForm() {
         }}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Turn on only after the Stripe functions are deployed (see README). Clients then see “Pay online by card” on sent
-        invoices.
+        Turn on once your Stripe account below is ready. Clients then see “Pay online by card” on sent invoices.
       </ThemedText>
+      <StripeConnectCard />
 
       {!valid ? <ErrorText>Name is required; rate like 13; terms 0–365 days.</ErrorText> : null}
       <ErrorText>{error}</ErrorText>

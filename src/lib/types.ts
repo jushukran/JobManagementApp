@@ -35,6 +35,9 @@ export type Organization = {
   /** Object name in the public org-assets bucket: `<org_id>/…`. */
   logo_path: string | null;
   created_by: string | null;
+  /** Connected Stripe account (Connect, Standard). Written only by the Edge Functions. */
+  stripe_account_id: string | null;
+  stripe_charges_enabled: boolean;
   created_at: string;
 };
 

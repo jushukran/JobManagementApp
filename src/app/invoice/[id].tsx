@@ -20,6 +20,8 @@ type Detail = {
   lines: LineItem[];
   payments: Payment[];
   settings: BusinessSettings | null;
+  /** Card payments can start: the business's Stripe account is ready (card_payments_ready). */
+  cardReady: boolean;
   /** Owner only: completed jobs for this client that aren't on a non-void invoice. */
   billable: { id: string; title: string; scheduled_start: string; price_cents: number | null }[];
 };
@@ -40,11 +42,12 @@ export default function InvoiceScreen() {
   const [payRef, setPayRef] = useState('');
 
   const { data, error, loading, reload } = useLoad<Detail>(async () => {
-    const [inv, lines, payments, settings] = await Promise.all([
+    const [inv, lines, payments, settings, cardReady] = await Promise.all([
       supabase.from('invoices').select('*, client:clients(id, name, email, phone)').eq('id', id).single(),
       supabase.from('line_items').select('*').eq('invoice_id', id).order('position'),
       supabase.from('payments').select('*').eq('invoice_id', id).order('paid_on'),
       supabase.from('business_settings').select('*').maybeSingle(),
+      supabase.rpc('card_payments_ready'),
     ]);
     const invoice = must(inv) as Detail['invoice'];
     let billable: Detail['billable'] = [];
@@ -74,6 +77,7 @@ export default function InvoiceScreen() {
       lines: must(lines) as LineItem[],
       payments: must(payments) as Payment[],
       settings: (must(settings) as BusinessSettings | null) ?? null,
+      cardReady: must(cardReady) === true,
       billable,
     };
   }, [id, isOwner]);
@@ -323,7 +327,7 @@ export default function InvoiceScreen() {
       {!isOwner && invoice.status === 'sent' && balance > 0 && (
         <Card>
           <ThemedText type="smallBold">Balance due {formatMoney(balance)}</ThemedText>
-          {settings?.online_payments_enabled ? (
+          {settings?.online_payments_enabled && data.cardReady ? (
             <Button title="Pay online by card" busy={busy === 'pay'} onPress={payOnline} />
           ) : null}
           <ThemedText type="small" themeColor="textSecondary">
