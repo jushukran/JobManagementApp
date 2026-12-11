@@ -8,6 +8,7 @@ import { JobList } from '@/components/job-list';
 import { ThemedText } from '@/components/themed-text';
 import { TimesheetView } from '@/components/timesheet-view';
 import { Badge, Button, Card, Empty, ErrorText, Loading, Screen, TabBar, type TabItem } from '@/components/ui';
+import { SubscriptionBanner } from '@/components/subscription';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -52,6 +53,7 @@ export default function CleanerHome() {
           <ErrorText>{gate.error}</ErrorText>
         </View>
       ) : null}
+      <SubscriptionBanner />
       <View style={styles.flex}>
         {tab === 'jobs' && <MyJobs />}
         {tab === 'hours' && <TimesheetView mode="cleaner" />}

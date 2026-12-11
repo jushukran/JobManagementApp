@@ -14,6 +14,7 @@ import { TeamTab } from '@/components/owner/team-tab';
 import { ThemedText } from '@/components/themed-text';
 import { TimesheetView } from '@/components/timesheet-view';
 import { Card, Icon, Screen, TabBar, type IconName, type TabItem } from '@/components/ui';
+import { SubscriptionBanner } from '@/components/subscription';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -80,6 +81,7 @@ export default function OwnerHome() {
             : () => null,
         }}
       />
+      <SubscriptionBanner />
       <View style={styles.flex}>
         {tab === 'schedule' && <ScheduleTab onOpenRequests={() => setTab('requests')} />}
         {tab === 'requests' && <RequestsTab />}

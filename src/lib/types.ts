@@ -57,6 +57,17 @@ export type OrgMember = {
   created_at: string;
 };
 
+/** One per org (org_subscriptions); written only by the billing function and the Stripe webhook. */
+export type OrgSubscription = {
+  org_id: string;
+  status: 'comped' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'unpaid' | 'paused';
+  trial_ends_at: string | null;
+  current_period_end: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  updated_at: string;
+};
+
 /** Open invite as the owner sees it (org_invites). Accepted rows stay as a record. */
 export type OrgInvite = {
   id: string;

@@ -148,7 +148,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | 4 | ✅ built: create business + invites (`create_organization`, `org_invites`, `accept_invite`, `join_org`) | +46 (632) |
 | 5 | ✅ built: photo names `<org>/<job>/<file>` (old form accepted until it expires; no move needed) | +17 (649) |
 | 6 | ✅ built: Stripe Connect (onboarding, direct charges on the business's account, webhook account check) | +22 (671) |
-| 7 | SaaS billing + `org_active` gating | +25 |
+| 7 | ✅ built: SaaS billing (trial, subscribe, portal) + read-only when lapsed (`org_active`) | +24 (695) |
 | 8 | Contract migration, neutral store app, landing/sign-up page | +10 |
 
 Phases 1–2 are applied live together (one expand migration). The other phases ship separately.
@@ -280,3 +280,20 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
 - App: Settings → "Stripe account" card (connect / finish setup / status); the invoice's "Pay online by card" shows
   only when `card_payments_ready()`.
 - Deviation from §8 step 6: org #1 is not connected; it stays on the platform account, which is its own account.
+
+## Phase 7 as built (2026-12-10)
+
+- DB (`20261224000000_saas_billing.sql`, test 20): `org_subscriptions` (tenant table, members read; a trigger on
+  `organizations` creates a 14-day trial; org #1 `comped`); `org_active()` = comped/active, else until 7 days after
+  the later of trial end and paid period end (no row = inactive). Service-role `set_billing_customer` /
+  `set_org_subscription` (never changes a comped org).
+- Deviation from §6: instead of each write RPC returning `subscription_inactive`, RESTRICTIVE policies
+  `org_active_insert/update/delete` on every tenant table make a lapsed business read-only everywhere (RPCs and
+  direct writes alike). UPDATE on `time_entries` and `jobs` stays open so `check_out` always works (owners can
+  therefore still edit jobs while lapsed). The app explains it with a banner; refused writes show the RLS error.
+- Functions: new `billing` (owner-only; Checkout `mode: subscription` with `STRIPE_PRICE_ID`, keeping the in-app
+  trial end; Customer Portal). Subscription events go to the existing platform webhook (no separate
+  billing-webhook): `customer.subscription.*` → `set_org_subscription`; subscription checkouts aren't treated as
+  invoice payments.
+- App: Settings → Subscription card; `SubscriptionBanner` on the owner, cleaner and client homes (lapsed, or the
+  owner's last 5 trial days).

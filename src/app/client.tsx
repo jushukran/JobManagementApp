@@ -6,6 +6,7 @@ import { RequestList, type RequestRow } from '@/components/booking/request-list'
 import { JobList } from '@/components/job-list';
 import { InvoiceList, QuoteList } from '@/components/money/document-list';
 import { Button, ErrorText, Heading, Loading, Screen, TabBar, type TabItem } from '@/components/ui';
+import { SubscriptionBanner } from '@/components/subscription';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { addDays, startOfToday } from '@/lib/format';
@@ -28,6 +29,7 @@ export default function ClientHome() {
   const [tab, setTab] = useState<Tab>('cleanings');
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
+      <SubscriptionBanner />
       <View style={styles.flex}>
         {tab === 'cleanings' && <Cleanings />}
         {tab === 'book' && <Book />}

@@ -4,6 +4,8 @@
 // connected accounts"), each with its own signing secret. Connect events carry event.account; the database
 // records a payment only when that account belongs to the invoice's business (record_stripe_payment).
 // account.updated keeps each business's "can take charges" flag current.
+// customer.subscription.* (platform endpoint) keeps each business's subscription to the app current; the
+// database turns a lapsed business read-only (org_active).
 //
 // Deploy with --no-verify-jwt: Stripe can't send a Supabase JWT, so authenticity comes from
 // the Stripe-Signature header instead. Recording is idempotent in the database
@@ -90,11 +92,36 @@ Deno.serve(async (req) => {
     return json({ account: account.id, known, charges_enabled: account.charges_enabled });
   }
 
+  if (event.type.startsWith('customer.subscription.')) {
+    if (event.account) return json({ ignored: 'subscription event from a connected account' });
+    const sub = event.data.object as Stripe.Subscription & { current_period_end?: number };
+    // Newer API versions moved the period end onto the subscription items.
+    const periodEnd = sub.current_period_end ?? (sub.items?.data?.[0] as { current_period_end?: number } | undefined)?.current_period_end;
+    const toIso = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toISOString() : null);
+    const customer = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+    const { data: known, error } = await admin.rpc('set_org_subscription', {
+      p_customer: customer,
+      p_subscription: sub.id,
+      p_status: event.type === 'customer.subscription.deleted' ? 'canceled' : sub.status,
+      p_trial_end: toIso(sub.trial_end),
+      p_period_end: toIso(periodEnd),
+    });
+    if (error) {
+      console.error('[stripe-webhook] updating subscription failed', sub.id, error);
+      return json({ error: 'could not update subscription' }, 500);
+    }
+    if (!known) console.error('[stripe-webhook] subscription for an unknown or comped customer', customer, sub.id);
+    return json({ subscription: sub.id, known });
+  }
+
   if (event.type !== 'checkout.session.completed' && event.type !== 'checkout.session.async_payment_succeeded') {
     return json({ ignored: event.type });
   }
 
   const session = event.data.object as Stripe.Checkout.Session;
+  if (session.mode === 'subscription') {
+    return json({ ignored: 'subscription checkout (status arrives as customer.subscription.*)' });
+  }
   if (session.payment_status !== 'paid') {
     // Delayed methods complete later via async_payment_succeeded.
     return json({ ignored: `payment_status ${session.payment_status}` });

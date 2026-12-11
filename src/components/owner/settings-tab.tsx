@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { StripeConnectCard } from '@/components/owner/stripe-connect-card';
+import { SubscriptionCard } from '@/components/subscription';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -101,6 +102,9 @@ function BusinessForm() {
 
   return (
     <>
+      <Heading>Subscription</Heading>
+      <SubscriptionCard />
+
       <Heading>Business</Heading>
       <Field label="Business name" value={form.business_name} onChangeText={set('business_name')} />
       <Field label="Address" value={form.address} onChangeText={set('address')} multiline />

@@ -109,6 +109,20 @@ Use Stripe **test mode** first.
 Payments are recorded only by the webhook, after Stripe confirms them, and only when the paying Stripe
 account belongs to the invoice's business; repeats are ignored.
 
+### Subscriptions (businesses paying for the app)
+
+Each business gets a 14-day free trial (no card). After the trial plus 7 days' grace, an unpaid business becomes
+read-only: everyone can still see everything and cleaners can still check out, but nothing new can be saved.
+The first business (org #1) is free. Billing runs on the platform's own Stripe account.
+
+1. In Stripe: create a product with one recurring price; activate the Customer Portal (Settings → Billing →
+   Customer portal).
+2. Secret `STRIPE_PRICE_ID` = that price's id (`price_…`). Deploy the `billing` function like the others (JWT check
+   off).
+3. On the **platform** webhook endpoint (step 3 above) add the events `customer.subscription.created`,
+   `customer.subscription.updated` and `customer.subscription.deleted`.
+4. In the app, as the owner: Settings → Subscription → Subscribe.
+
 ### Typical first run
 
 1. Checklists → create "Standard clean" and add items.
@@ -123,7 +137,7 @@ account belongs to the invoice's business; repeats are ignored.
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 671 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 695 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).
