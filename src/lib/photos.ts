@@ -23,7 +23,8 @@ async function compressPhoto(asset: ImagePicker.ImagePickerAsset): Promise<strin
 }
 
 /**
- * Lets the user take or choose a photo, uploads it to `<jobId>/…` and records it.
+ * Lets the user take or choose a photo, uploads it to `<orgId>/<jobId>/…` (the job's own org; storage
+ * policies require it to be the caller's current org) and records it.
  * Returns null if they cancelled; throws with a user-readable message on failure.
  */
 export async function addJobPhoto(jobId: string, kind: PhotoKind, source: 'camera' | 'library', userId: string) {
@@ -37,7 +38,9 @@ export async function addJobPhoto(jobId: string, kind: PhotoKind, source: 'camer
   if (result.canceled || !result.assets?.length) return null;
 
   const contentType = 'image/jpeg';
-  const path = `${jobId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { data: job, error: jobError } = await supabase.from('jobs').select('org_id').eq('id', jobId).single();
+  if (jobError) throw new Error(`Couldn't find the job: ${jobError.message}`);
+  const path = `${job.org_id}/${jobId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
 
   let uri: string;
   try {

@@ -146,7 +146,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | 2 | ✅ built: RPC audit via the `cleanops_definer` role (below); `org_today` timezone moved to phase 3 | +19 (541) |
 | 3 | ✅ built: app org-aware — role from membership, switcher, brand palette, settings branding, booking `/b/<slug>`, `org_people`, org time zone | +31 (572) |
 | 4 | ✅ built: create business + invites (`create_organization`, `org_invites`, `accept_invite`, `join_org`) | +46 (632) |
-| 5 | Storage prefix + photo move script (dry run, then live) | +20 |
+| 5 | ✅ built: photo names `<org>/<job>/<file>` (old form accepted until it expires; no move needed) | +17 (649) |
 | 6 | Stripe Connect (onboarding, checkout on behalf of the account, webhook `event.account` check) | +15 |
 | 7 | SaaS billing + `org_active` gating | +25 |
 | 8 | Contract migration, neutral store app, landing/sign-up page | +10 |
@@ -254,3 +254,14 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
   <name>" / "Switch to <name>" on `/b/<slug>` for users signed in elsewhere.
 - Not yet: invites are not emailed (needs custom SMTP + a service-role Edge Function); the invitee is told by the
   owner. Email matching trusts the sign-up email, so "Confirm email" must stay on in Supabase Auth.
+
+## Phase 5 as built (2026-12-10)
+
+- DB (`20261222000000_photo_org_prefix.sql`, test 18): `job_id_from_path` reads `<org>/<job>/<file>` (second
+  segment) or the old `<job>/<file>`; `photo_path_in_org(name)` requires a new-form prefix to be the caller's current
+  org on read, upload and delete; `job_photos_path_check` accepts either form, with the row's own org and job.
+- App: `addJobPhoto` uploads to `<job.org_id>/<job_id>/…`.
+- Deviation from §4: no move script. Live had 3 test photos (2026-12-09), so old-form names simply expire under
+  retention. Moving would need the secret key and would restart the retention clock (age counts from the object's
+  `created_at`). Follow-up migration after 2027-03-09: confirm no old-form object or row is left, then drop the
+  old form from `job_id_from_path`, `photo_path_in_org` and `job_photos_path_check`.
