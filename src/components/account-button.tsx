@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InviteCards, useMyInvites } from '@/components/invites';
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button, ErrorText, Icon, type Tone } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -44,6 +45,7 @@ export function AccountButton() {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const { invites, reload: reloadInvites } = useMyInvites();
 
   const email = profile?.email ?? session?.user.email ?? '';
   const name = profile?.full_name?.trim() || email;
@@ -94,12 +96,21 @@ export function AccountButton() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Signed in as ${name}, ${role.label}. Account menu`}
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          setOpen(true);
+          reloadInvites();
+        }}
         style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.8 : 1 }]}>
         <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
           <Text style={[styles.avatarText, { color: theme.onAccent }]}>{initials(name)}</Text>
         </View>
         <Text style={[styles.pillText, { color: theme.onHeader }]}>{role.label}</Text>
+        {invites.length > 0 ? (
+          <View
+            accessibilityLabel={`${invites.length} invite${invites.length === 1 ? '' : 's'} waiting`}
+            style={[styles.dot, { backgroundColor: theme.danger }]}
+          />
+        ) : null}
         <Icon name="chevron-down" size={16} color={theme.onHeader} />
       </Pressable>
 
@@ -159,6 +170,7 @@ export function AccountButton() {
                 <ErrorText>{switchError}</ErrorText>
               </>
             ) : null}
+            {invites.length > 0 && !confirming ? <InviteCards invites={invites} onAccepted={close} /> : null}
             {confirming && roleKey !== 'owner' ? (
               <>
                 <ThemedText type="smallBold" style={styles.name}>
@@ -174,6 +186,15 @@ export function AccountButton() {
               </>
             ) : (
               <>
+                <Button
+                  title="Start a new business"
+                  icon="plus"
+                  variant="secondary"
+                  onPress={() => {
+                    close();
+                    router.push('/new-business');
+                  }}
+                />
                 <Button
                   title="Sign out"
                   icon="log-out"
@@ -224,6 +245,7 @@ const styles = StyleSheet.create({
   avatar: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 11, fontWeight: 800 },
   pillText: { fontSize: 13, fontWeight: 700 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   overlay: { flex: 1, backgroundColor: 'rgba(4, 33, 68, 0.35)' },
   sheet: {
     position: 'absolute',

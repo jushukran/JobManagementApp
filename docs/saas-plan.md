@@ -145,7 +145,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | 1 | ✅ built: tenancy core: org tables, helpers, `org_id` + composite FKs, policies, per-org uniques/numbering, `handle_new_user`, catalog test, org-B fixture | +59 (522) |
 | 2 | ✅ built: RPC audit via the `cleanops_definer` role (below); `org_today` timezone moved to phase 3 | +19 (541) |
 | 3 | ✅ built: app org-aware — role from membership, switcher, brand palette, settings branding, booking `/b/<slug>`, `org_people`, org time zone | +31 (572) |
-| 4 | Create business + invites (`create_organization`, `org_invites`, `accept_invite`, seed data) | +40 |
+| 4 | ✅ built: create business + invites (`create_organization`, `org_invites`, `accept_invite`, `join_org`) | +46 (632) |
 | 5 | Storage prefix + photo move script (dry run, then live) | +20 |
 | 6 | Stripe Connect (onboarding, checkout on behalf of the account, webhook `event.account` check) | +15 |
 | 7 | SaaS billing + `org_active` gating | +25 |
@@ -237,3 +237,20 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
   drops each original single-column FK; the composite one takes its name and on-delete action (SET NULL names the
   column). FKs to profiles keep their org_members twins (different table). Applied live with phase 3; after live DDL
   run `notify pgrst, 'reload schema'`. Browsers that cached a 300 need a reload that bypasses the cache.
+
+## Phase 4 as built (2026-12-10)
+
+- DB (`20261221000000_org_invites.sql`, test 17): `create_organization(name, slug, timezone, tax_bp)` (one per
+  creator per hour via `organizations.created_by`; owner membership + settings row; switches to it). `org_invites`
+  (tenant table, owner-read, writes via `create_invite` / `revoke_invite`, one open invite per email per org,
+  14-day expiry). `my_invites()` / `accept_invite(id)` match the caller's auth email; `join_org(slug)` joins from a
+  booking link while signed in (prospect, or client on an email match). A new signup with an invited email and no
+  booking link joins the inviting org with the invited role (no org #1 membership). Internal helpers
+  `join_member` / `caller_email` are not API-callable. The four entry points are postgres-owned (test 14 list).
+- No SQL seed data: standard checklists come from the app's one-tap "Add standard checklists" (src/content).
+  Contractor agreements have no draft state, so none is seeded; check-in isn't gated until one is published.
+- App: `src/app/new-business.tsx` (from the account menu), invites in the account menu (dot on the pill) and on
+  the waiting screen, "Invite a cleaner" + open invites in Team, "Invite to the app" on a client, and "Book with
+  <name>" / "Switch to <name>" on `/b/<slug>` for users signed in elsewhere.
+- Not yet: invites are not emailed (needs custom SMTP + a service-role Edge Function); the invitee is told by the
+  owner. Email matching trusts the sign-up email, so "Confirm email" must stay on in Supabase Auth.

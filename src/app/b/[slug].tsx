@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,7 +18,9 @@ import { must, useLoad } from '@/lib/use-load';
 /** Public landing page of one business (/b/<slug>): its brand, and the way in to book. */
 export default function BookingLanding() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { session, org: activeOrg } = useAuth();
+  const { session, org: activeOrg, memberships, refreshProfile } = useAuth();
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const insets = useSafeAreaInsets();
   const base = useTheme();
 
@@ -41,6 +44,23 @@ export default function BookingLanding() {
   const palette = brandPalette(false, org);
   const logo = logoUrl(org.logo_path);
   const signedInHere = !!session && activeOrg?.id === org.id;
+  const isMember = memberships.some((m) => m.org_id === org.id);
+
+  /** join_org: as a prospect (or their client, when the email matches), then that business's home. */
+  async function join() {
+    setJoining(true);
+    setJoinError(null);
+    const { error } = await supabase.rpc('join_org', { p_slug: org!.slug });
+    if (error) {
+      console.error('[booking] join_org failed', error);
+      setJoinError(error.message);
+      setJoining(false);
+      return;
+    }
+    await refreshProfile();
+    setJoining(false);
+    router.replace('/');
+  }
 
   return (
     <ScrollView style={{ backgroundColor: base.background }} contentContainerStyle={styles.page}>
@@ -62,9 +82,13 @@ export default function BookingLanding() {
         ) : session ? (
           <>
             <ThemedText>
-              You&apos;re signed in with another business. Sign out first to book with {org.name} using a new account.
+              {isMember
+                ? `You're signed in with another business. Switch to ${endSentence(org.name)}`
+                : `You're signed in with another business. Use the same account to book with ${endSentence(org.name)}`}
             </ThemedText>
-            <Button title="Back to my account" variant="secondary" onPress={() => router.replace('/')} />
+            <ErrorText>{joinError}</ErrorText>
+            <Button title={isMember ? `Switch to ${org.name}` : `Book with ${org.name}`} busy={joining} onPress={join} />
+            <Button title="Back to my account" variant="secondary" disabled={joining} onPress={() => router.replace('/')} />
           </>
         ) : (
           <>

@@ -8,7 +8,7 @@ import { formatDay } from '@/lib/format';
 import { displayName } from '@/lib/jobs';
 import { centsToInput, formatMoney, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
-import type { Profile, UserRole } from '@/lib/types';
+import type { OrgInvite, Profile, UserRole } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 // 'client' is assigned automatically when a signup's email matches a client record,
@@ -100,6 +100,8 @@ export function TeamTab() {
     <Screen refreshing={loading} onRefresh={reload}>
       <ErrorText>{error ?? actionError}</ErrorText>
       {!profiles && loading ? <Loading /> : null}
+
+      <InviteCleaners />
 
       <Heading>Waiting for access</Heading>
       {pending.length === 0 ? (
@@ -199,3 +201,81 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   rateRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
 });
+
+/**
+ * Invite by email (create_invite). The person sees it in the app once they sign up or sign in with that email;
+ * nothing is emailed yet, so tell them yourself.
+ */
+function InviteCleaners() {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const { data, error, reload } = useLoad(
+    async () =>
+      must(
+        await supabase
+          .from('org_invites')
+          .select('*')
+          .is('accepted_at', null)
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at'),
+      ) as OrgInvite[],
+    [],
+  );
+  const valid = /^[^@\s]+@[^@\s]+$/.test(email.trim());
+
+  async function run(key: string, call: PromiseLike<{ error: { message: string } | null }>) {
+    setBusy(key);
+    setActionError(null);
+    const { error } = await call;
+    if (error) {
+      console.error(`[team] ${key} failed`, error);
+      setActionError(error.message);
+    } else if (key === 'invite') {
+      setEmail('');
+    }
+    setBusy(null);
+    await reload();
+  }
+
+  return (
+    <>
+      <Heading>Invite a cleaner</Heading>
+      <Card>
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          placeholder="cleaner@example.com"
+          hint="They sign up (or sign in) with this email and accept the invite in the app. Nothing is emailed: send them the app link yourself."
+        />
+        <Button
+          title="Invite"
+          icon="user-plus"
+          disabled={!valid || busy !== null}
+          busy={busy === 'invite'}
+          onPress={() => run('invite', supabase.rpc('create_invite', { p_email: email.trim(), p_role: 'cleaner' }))}
+        />
+      </Card>
+      <ErrorText>{error ?? actionError}</ErrorText>
+      {data?.map((i) => (
+        <Card key={i.id}>
+          <ThemedText>{i.email}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Invited as {i.role === 'client' ? 'client' : 'cleaner'} · expires {formatDay(i.expires_at)}
+          </ThemedText>
+          <Button
+            title="Cancel invite"
+            variant="secondary"
+            busy={busy === i.id}
+            disabled={busy !== null}
+            onPress={() => run(i.id, supabase.rpc('revoke_invite', { p_invite: i.id }))}
+          />
+        </Card>
+      ))}
+    </>
+  );
+}

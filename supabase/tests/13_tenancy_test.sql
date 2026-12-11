@@ -111,7 +111,7 @@ select pg_temp.check(
          'checklist_templates_pkey', 'clients_pkey', 'contractor_agreements_pkey', 'invoices_pkey',
          'job_assignments_pkey', 'job_checklist_items_pkey', 'job_issues_pkey', 'job_messages_pkey',
          'job_photos_pkey', 'jobs_pkey', 'line_items_pkey', 'pay_statements_pkey', 'payments_pkey',
-         'properties_pkey', 'quotes_pkey', 'recurrences_pkey', 'time_entries_pkey',
+         'properties_pkey', 'quotes_pkey', 'recurrences_pkey', 'time_entries_pkey', 'org_invites_pkey',
          'job_photos_storage_path_key', 'payments_stripe_session_id_key',
          -- scoped by a parent that is itself org-scoped, or per person on purpose
          'checklist_template_items_template_id_position_key', 'jobs_recurrence_occurrence_key',
@@ -183,6 +183,8 @@ begin
   insert into public.agreement_acceptances (org_id, agreement_id, cleaner_id, signed_name) values (b, v_agr, cb, 'Cleaner B');
   insert into public.booking_requests (org_id, requester_id, client_id) values (b, kb, v_client);
   insert into storage.objects (bucket_id, name, owner_id) values ('job-photos', v_job || '/b.jpg', cb::text);
+  insert into public.org_invites (org_id, email, role) values (b, 'invite-b@test', 'cleaner'),
+    (public.default_org_id(), 'invite-a@test', 'cleaner');
 end $$;
 
 select pg_temp.check(

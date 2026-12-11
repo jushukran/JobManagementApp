@@ -47,8 +47,8 @@ select pg_temp.check((select count(*) from pg_constraint
 
 select pg_temp.check((select count(*) from pg_constraint
                        where contype = 'f' and connamespace = 'public'::regnamespace and cardinality(conkey) = 2
-                         and confrelid not in ('public.org_members'::regclass)) = 29,
-  '29 tenant FKs are (org_id, col)');
+                         and confrelid not in ('public.org_members'::regclass)) = 30,
+  '30 tenant FKs are (org_id, col) (29 + org_invites → clients)');
 
 select pg_temp.check((select count(*) from pg_constraint
                        where contype = 'f' and connamespace = 'public'::regnamespace

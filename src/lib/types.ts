@@ -34,6 +34,7 @@ export type Organization = {
   brand_header: string | null;
   /** Object name in the public org-assets bucket: `<org_id>/…`. */
   logo_path: string | null;
+  created_by: string | null;
   created_at: string;
 };
 
@@ -52,6 +53,20 @@ export type OrgMember = {
   deactivated_at: string | null;
   created_at: string;
 };
+
+/** Open invite as the owner sees it (org_invites). Accepted rows stay as a record. */
+export type OrgInvite = {
+  id: string;
+  email: string;
+  role: 'cleaner' | 'client';
+  client_id: string | null;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+};
+
+/** An invite for the signed-in user's email (my_invites()). */
+export type MyInvite = { id: string; org_id: string; org_name: string; role: 'cleaner' | 'client'; expires_at: string };
 
 export type Client = {
   id: string;

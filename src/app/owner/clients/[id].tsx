@@ -22,6 +22,8 @@ function describe(r: Recurrence) {
 export default function ClientDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [invited, setInvited] = useState(false);
   const { data, error, loading, reload } = useLoad(
     async () =>
       must(
@@ -43,6 +45,21 @@ export default function ClientDetail() {
       setActionError(error.message);
     }
     await reload();
+  }
+
+  /** For a client who already uses the app with another business: plain sign-up would not link them. */
+  async function inviteToApp() {
+    if (!data?.email) return;
+    setActionError(null);
+    setInviting(true);
+    const { error } = await supabase.rpc('create_invite', { p_email: data.email, p_role: 'client', p_client_id: data.id });
+    setInviting(false);
+    if (error) {
+      console.error('[client] create_invite failed', error);
+      setActionError(error.message);
+      return;
+    }
+    setInvited(true);
   }
 
   async function toggleRecurrence(r: Recurrence) {
@@ -78,6 +95,15 @@ export default function ClientDetail() {
               ? 'No portal login yet. They can sign up with the email above.'
               : 'Add an email to give them portal access.'}
         </ThemedText>
+        {!data.profile_id && data.email ? (
+          invited ? (
+            <ThemedText type="small" themeColor="success">
+              Invited. They accept it in the app after signing in with {data.email}.
+            </ThemedText>
+          ) : (
+            <Button title="Invite to the app" icon="user-plus" variant="secondary" busy={inviting} onPress={inviteToApp} />
+          )
+        ) : null}
       </Card>
       {data.phone ? (
         <Card>

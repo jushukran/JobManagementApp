@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { BookingForm } from '@/components/booking/booking-form';
 import { RequestList, type RequestRow } from '@/components/booking/request-list';
+import { InviteCards, useMyInvites } from '@/components/invites';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Heading, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -16,6 +17,7 @@ export default function Pending() {
   const { session, profile, profileError, refreshProfile, signOut } = useAuth();
   const [checking, setChecking] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const { invites, reload: reloadInvites } = useMyInvites();
 
   // RLS: only this user's own requests.
   const { data, error, loading, reload } = useLoad(
@@ -29,7 +31,7 @@ export default function Pending() {
   async function checkAgain() {
     setChecking(true);
     await refreshProfile();
-    await reload();
+    await Promise.all([reload(), reloadInvites()]);
     setChecking(false);
   }
 
@@ -37,6 +39,7 @@ export default function Pending() {
     <Screen refreshing={loading} onRefresh={checkAgain}>
       <ThemedText type="smallBold">Signed in as {profile?.email ?? session?.user.email}</ThemedText>
       <ErrorText>{profileError ? `Couldn't load your profile: ${profileError}` : null}</ErrorText>
+      <InviteCards invites={invites} />
 
       <Heading>Need a cleaning?</Heading>
       {showForm ? (
