@@ -30,7 +30,7 @@ async function compressPhoto(asset: ImagePicker.ImagePickerAsset): Promise<strin
 export async function addJobPhoto(jobId: string, kind: PhotoKind, source: 'camera' | 'library', userId: string) {
   if (source === 'camera') {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) throw new Error('Camera permission is off for CleanOps. Turn it on in Settings.');
+    if (!perm.granted) throw new Error('Camera permission is off for JobOps. Turn it on in Settings.');
   }
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false };
   const result =

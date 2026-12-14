@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { BookingForm } from '@/components/booking/booking-form';
@@ -40,6 +41,13 @@ export default function Pending() {
       <ThemedText type="smallBold">Signed in as {profile?.email ?? session?.user.email}</ThemedText>
       <ErrorText>{profileError ? `Couldn't load your profile: ${profileError}` : null}</ErrorText>
       <InviteCards invites={invites} />
+      <Card>
+        <ThemedText type="smallBold">Run a cleaning business?</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Start your own on JobOps: 14 days free, no card. Your account stays the same.
+        </ThemedText>
+        <Button title="Start my business" icon="sparkles" variant="secondary" onPress={() => router.push('/new-business')} />
+      </Card>
 
       <Heading>Need a cleaning?</Heading>
       {showForm ? (

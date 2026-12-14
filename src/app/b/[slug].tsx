@@ -107,7 +107,7 @@ export default function BookingLanding() {
           </>
         )}
         <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-          Bookings run on CleanOps.
+          Bookings run on JobOps.
         </ThemedText>
       </View>
     </ScrollView>

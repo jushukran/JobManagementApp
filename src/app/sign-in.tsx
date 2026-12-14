@@ -18,7 +18,9 @@ export default function SignIn() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   // Arriving from a booking page (/b/<slug>): a new account joins that business.
-  const params = useLocalSearchParams<{ org?: string; mode?: string }>();
+  const params = useLocalSearchParams<{ org?: string; mode?: string; intent?: string }>();
+  // From the landing page's "Start free trial": after sign-in the app goes straight to creating the business.
+  const startingBusiness = params.intent === 'business' && !params.org;
   const bookingOrg = useLoad(async () => {
     if (!params.org) return null;
     const { data, error } = await supabase.rpc('org_public', { p_slug: params.org });
@@ -46,7 +48,11 @@ export default function SignIn() {
           email: email.trim(),
           password,
           options: {
-            data: { full_name: fullName.trim() || null, ...(bookingOrg ? { org_slug: bookingOrg.slug } : {}) },
+            data: {
+              full_name: fullName.trim() || null,
+              ...(bookingOrg ? { org_slug: bookingOrg.slug } : {}),
+              ...(startingBusiness ? { intent: 'business' } : {}),
+            },
           },
         });
         if (error) setError(error.message);
@@ -65,7 +71,7 @@ export default function SignIn() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.flex, { backgroundColor: theme.background }]}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={[styles.hero, { backgroundColor: Brand.navy, paddingTop: insets.top + Spacing.five }]}>
+        <View style={[styles.hero, { backgroundColor: Brand.ink, paddingTop: insets.top + Spacing.five }]}>
           <View style={[styles.bubble, styles.bubbleA]} />
           <View style={[styles.bubble, styles.bubbleB]} />
           <View style={styles.brandRow}>
@@ -76,12 +82,14 @@ export default function SignIn() {
             </View>
           </View>
           <Text style={styles.heroTitle}>
-            {mode === 'sign-in' ? 'Welcome back' : 'Create your account'}
+            {mode === 'sign-in' ? 'Welcome back' : startingBusiness ? 'Start your free trial' : 'Create your account'}
           </Text>
           <Text style={styles.heroBody}>
             {bookingOrg
               ? `Booking with ${endSentence(bookingOrg.name)}`
-              : 'Your cleanings, schedule and payments in one place.'}
+              : startingBusiness
+                ? 'Create your account, then set up your business in a minute. 14 days free, no card.'
+                : 'Your cleanings, schedule and payments in one place.'}
           </Text>
         </View>
 
@@ -176,7 +184,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   brandName: { color: '#FFFFFF', fontSize: 22, fontWeight: 800, letterSpacing: -0.3 },
-  brandTag: { color: Brand.cyan, fontSize: 12, fontWeight: 800, letterSpacing: 3 },
+  brandTag: { color: Brand.mint, fontSize: 12, fontWeight: 800, letterSpacing: 3 },
   heroTitle: {
     color: '#FFFFFF',
     fontSize: 30,

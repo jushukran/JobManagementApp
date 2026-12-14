@@ -13,7 +13,7 @@ export async function getFix(): Promise<FixResult> {
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
     if (!perm.granted) {
-      return { fix: null, blocked: true, error: 'Location permission is off for CleanOps.' };
+      return { fix: null, blocked: true, error: 'Location permission is off for JobOps.' };
     }
     const pos = await Promise.race([
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),

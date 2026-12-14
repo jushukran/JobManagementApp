@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "5 Minutes Away",
+    "name": "JobOps",
     "slug": "cleanops",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,7 @@
     "android": {
       "package": "ca.fiveminutesaway.cleaning",
       "adaptiveIcon": {
-        "backgroundColor": "#0F3664",
+        "backgroundColor": "#16343A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -37,11 +37,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F3664",
+          "backgroundColor": "#16343A",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160,
           "dark": {
-            "backgroundColor": "#061629",
+            "backgroundColor": "#0B1A1D",
             "image": "./assets/images/splash-icon.png"
           }
         }
@@ -49,14 +49,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "5 Minutes Away checks that you're at the property when you check in or out of a job. Your location is only read at those two moments."
+          "locationWhenInUsePermission": "JobOps checks that you're at the property when you check in or out of a job. Your location is only read at those two moments."
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "5 Minutes Away uses the camera for before and after photos of each job.",
-          "photosPermission": "5 Minutes Away lets you attach job photos from your library.",
+          "cameraPermission": "JobOps uses the camera for before and after photos of each job.",
+          "photosPermission": "JobOps lets you attach job photos from your library.",
           "microphonePermission": false
         }
       ],

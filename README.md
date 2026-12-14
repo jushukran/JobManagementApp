@@ -1,7 +1,8 @@
-# CleanOps
+# CleanOps (app name: JobOps)
 
-Job management for a cleaning business: clients and properties, one-off and recurring jobs,
-cleaner checklists and job status. One Expo (React Native) codebase runs on iPhone, Android and the web,
+Job management for cleaning businesses: clients and properties, one-off and recurring jobs,
+cleaner checklists and job status. Many businesses share one app and one database; each sees only its own
+data, in its own colours, and pays its own subscription (see `docs/saas-plan.md`). One Expo (React Native) codebase runs on iPhone, Android and the web,
 backed by Supabase (Postgres, logins, row-level security).
 
 **Phase 1:** owner / cleaner / client logins, clients & properties, jobs, recurring schedules
@@ -137,7 +138,7 @@ The first business (org #1) is free. Billing runs on the platform's own Stripe a
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 695 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 699 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

@@ -7,7 +7,7 @@ import { useStackOptions } from '@/hooks/use-stack-options';
 export default function OwnerLayout() {
   return (
     <Stack screenOptions={{ ...useStackOptions(), ...detailScreenOptions }}>
-      <Stack.Screen name="index" options={{ title: 'CleanOps', headerLeft: () => null, headerRight: accountHeaderRight }} />
+      <Stack.Screen name="index" options={{ title: 'JobOps', headerLeft: () => null, headerRight: accountHeaderRight }} />
       <Stack.Screen name="clients/new" options={{ title: 'New client', presentation: 'modal' }} />
       <Stack.Screen name="clients/[id]" options={{ title: 'Client' }} />
       <Stack.Screen name="properties/new" options={{ title: 'New property', presentation: 'modal' }} />

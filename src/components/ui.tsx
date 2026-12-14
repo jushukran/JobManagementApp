@@ -360,9 +360,9 @@ export function TabBar<T extends string>({
   );
 }
 
-/** The brand's stopwatch mark, drawn from the website's SVG (64×64 viewBox) with plain views. */
+/** The JobOps mark (clipboard, check, sparkle), the same drawing as assets/images/icon.png (100×100 grid). */
 export function BrandMark({ size = 48 }: { size?: number }) {
-  const k = size / 64;
+  const k = size / 100;
   const box = (x: number, y: number, w: number, h: number) => ({
     position: 'absolute' as const,
     left: x * k,
@@ -372,17 +372,12 @@ export function BrandMark({ size = 48 }: { size?: number }) {
   });
   return (
     <View style={{ width: size, height: size }} accessibilityLabel={`${Brand.name} ${Brand.tagline}`}>
-      <View style={[box(27, 4, 10, 7), { backgroundColor: Brand.yellow, borderRadius: 2 * k }]} />
-      <View style={[box(30, 9, 4, 4), { backgroundColor: Brand.yellow }]} />
-      <View
-        style={[box(49, 10, 6, 4), { backgroundColor: Brand.yellow, borderRadius: 2 * k, transform: [{ rotate: '-45deg' }] }]}
-      />
-      <View style={[box(8, 12, 48, 48), { backgroundColor: '#FFFFFF', borderRadius: 24 * k }]} />
-      <View style={[box(12, 16, 40, 40), styles.markFace, { backgroundColor: Brand.cyan, borderRadius: 20 * k }]}>
-        <Text style={[styles.markFive, { fontSize: 26 * k, lineHeight: 30 * k }]}>5</Text>
+      <View style={[box(22, 18, 56, 72), styles.markFace, { backgroundColor: '#FFFFFF', borderRadius: 9 * k }]}>
+        <Lucide name="check" size={40 * k} color={Brand.teal} />
       </View>
-      <View style={box(44, 39, 16, 16)}>
-        <Lucide name="sparkle" size={16 * k} color={Brand.yellow} />
+      <View style={[box(36, 10, 28, 14), { backgroundColor: Brand.amber, borderRadius: 5 * k }]} />
+      <View style={box(70, 68, 24, 24)}>
+        <Lucide name="sparkle" size={24 * k} color={Brand.amber} />
       </View>
     </View>
   );
@@ -456,5 +451,4 @@ const styles = StyleSheet.create({
   tabBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: 800 },
   tabLabel: { fontSize: 11, lineHeight: 14 },
   markFace: { alignItems: 'center', justifyContent: 'center' },
-  markFive: { color: '#FFFFFF', fontWeight: 800, fontStyle: 'italic', textAlign: 'center' },
 });

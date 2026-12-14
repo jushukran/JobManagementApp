@@ -149,7 +149,7 @@ Connect also allows a later application fee. Payouts, refunds and disputes stay 
 | 5 | ✅ built: photo names `<org>/<job>/<file>` (old form accepted until it expires; no move needed) | +17 (649) |
 | 6 | ✅ built: Stripe Connect (onboarding, direct charges on the business's account, webhook account check) | +22 (671) |
 | 7 | ✅ built: SaaS billing (trial, subscribe, portal) + read-only when lapsed (`org_active`) | +24 (695) |
-| 8 | Contract migration, neutral store app, landing/sign-up page | +10 |
+| 8 | ✅ built (partly): JobOps neutral app + landing/sign-up page; contract migration deferred | +4 (699) |
 
 Phases 1–2 are applied live together (one expand migration). The other phases ship separately.
 
@@ -297,3 +297,19 @@ secrets. No env vars, builds or Supabase projects per customer. A new org is jus
   invoice payments.
 - App: Settings → Subscription card; `SubscriptionBanner` on the owner, cleaner and client homes (lapsed, or the
   owner's last 5 trial days).
+
+## Phase 8 as built (2026-12-13)
+
+- Decisions (user, 2026-12-13): product name **JobOps**; 5 Minutes Away moves to the neutral app (no white-label
+  build); scope = neutral app + landing page, contract migration later.
+- App: `app.json` name and permission texts say JobOps; bundle id `ca.fiveminutesaway.cleaning`, slug, scheme and EAS
+  project are unchanged, so renaming the existing store listing keeps current installs updating. New default palette
+  and mark (`theme.ts`, `BrandMark`) and placeholder icons in `assets/images` (drawn by script; replace with designed
+  artwork before store submission). Signed-out `/` is a landing page (`src/components/landing.tsx`); "Start free trial"
+  signs up with `intent: business` and the app sends that user to "Start a business"; the waiting screen links there
+  too.
+- DB (`20261225000000_jobops.sql`, test 21): org #1's brand colours = the old 5MA palette (only if unset);
+  `create_organization` removes the creator's empty `pending` membership in org #1 (kept if they sent org #1 a request).
+- Not done: `public/privacy.html` still describes 5MINUTESAWAY INC. as the operator (legal text: needs the owner);
+  store listing text/screenshots; the contract migration (§7 step 5: drop profile role/rate mirrors and
+  `business_settings` singleton leftovers, `next_number(text)`), and dropping old photo names after 2027-03-09.
