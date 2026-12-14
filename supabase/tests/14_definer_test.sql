@@ -71,7 +71,9 @@ select pg_temp.check(
          'delete_my_account', 'sync_org_name', 'org_public',
          'create_organization', 'accept_invite', 'my_invites', 'join_org', 'join_member', 'caller_email',
          'set_stripe_account', 'set_stripe_charges_enabled',
-         'org_subscription_trial', 'org_active', 'set_billing_customer', 'set_org_subscription')),
+         'org_subscription_trial', 'org_active', 'set_billing_customer', 'set_org_subscription',
+         'email_sender', 'enqueue_email', 'email_on_request', 'email_lines', 'email_on_quote_sent',
+         'email_on_invoice_sent', 'enqueue_job_reminders', 'email_due', 'claim_emails', 'finish_email')),
   'every security-definer function runs as cleanops_definer unless reviewed');
 
 select pg_temp.check(

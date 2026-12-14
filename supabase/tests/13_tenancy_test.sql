@@ -111,7 +111,7 @@ select pg_temp.check(
          'checklist_templates_pkey', 'clients_pkey', 'contractor_agreements_pkey', 'invoices_pkey',
          'job_assignments_pkey', 'job_checklist_items_pkey', 'job_issues_pkey', 'job_messages_pkey',
          'job_photos_pkey', 'jobs_pkey', 'line_items_pkey', 'pay_statements_pkey', 'payments_pkey',
-         'properties_pkey', 'quotes_pkey', 'recurrences_pkey', 'time_entries_pkey', 'org_invites_pkey',
+         'properties_pkey', 'quotes_pkey', 'recurrences_pkey', 'time_entries_pkey', 'org_invites_pkey', 'email_log_pkey',
          'org_subscriptions_stripe_customer_id_key', 'org_subscriptions_stripe_subscription_id_key',
          'job_photos_storage_path_key', 'payments_stripe_session_id_key',
          -- scoped by a parent that is itself org-scoped, or per person on purpose

@@ -38,8 +38,16 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   `src/components/ui.tsx`, icons from `@react-native-vector-icons/lucide` (not the deprecated `@expo/vector-icons`).
   Role homes switch content with a state-driven `TabBar`, not router tabs.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
-- Background jobs: none yet. Recurring jobs are materialised only when the owner taps
+- Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders`, and a per-minute pg_net call to
+  `send-email` while `email_due()`. Recurring jobs are materialised only when the owner taps
   "Fill next 8 weeks" or saves a schedule (see Backlog).
+- Email: `email_log` is an outbox (tenant table, owner-read only, no API writes). Postgres-owned triggers on
+  `booking_requests` (new → owners; new→quoted/scheduled/declined → requester), `quotes`/`invoices` (draft→sent →
+  client) and `enqueue_job_reminders` (09:00+ org time the day before) queue one row per event, deduped by
+  `unique (org_id, dedupe_key)`. Edge Function `send-email` (`--no-verify-jwt`, no input) claims rows
+  (`claim_emails`, service role), sends via Resend with the row id as Idempotency-Key, `finish_email`; 3 tries,
+  10 min apart, nothing older than 2 days. From name = org name, Reply-To = settings email (else an owner's).
+  Env: RESEND_API_KEY, APP_URL, EMAIL_FROM, optional EMAIL_TEST_TO (redirects all mail, for the sandbox).
 
 ## Commands
 
@@ -52,7 +60,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (463 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (729 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -146,12 +154,13 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 ## Backlog
 
-- MED: No notifications. The owner sees new requests only when they open the app (Schedule banner);
-  customers see replies only in the app. Push (expo-notifications) or email would fix both.
+- MED: No push notifications (email covers requests, replies, quotes, invoices, reminders). Email links to a
+  signed-out app land on sign-in, which then opens the role home, not the linked quote/invoice; and a client whose
+  active org differs sees nothing until they switch. Clients without an app account can't open the links.
 - MED: The booking portal is most useful on the web; it needs a hosted web build (see the APP_URL item).
 - LOW: Prospect spam is limited only by signup + 3 open requests; add CAPTCHA/email confirmation if abused.
 
-- MED: No PDF/email for quotes and invoices yet; clients see them only in the app.
+- LOW: Invoice emails attach an HTML copy, not a PDF; quotes have no attachment.
 - MED: Card payments need a hosted web build for `APP_URL` (e.g. `npx expo export --platform web` + any
   static host or EAS Hosting) before phone users can return from Stripe to a real page.
 - MED: Stripe refunds aren't synced back (no `charge.refunded` handling); record them by hand for now.
