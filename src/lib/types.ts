@@ -184,6 +184,8 @@ export type Job = {
   client_note: string | null;
   /** Buddy shifts: how many cleaners this visit needs (default 1). */
   cleaners_needed: number;
+  /** Set by set_job_times; a moved visit survives edits to its schedule. */
+  rescheduled_at: string | null;
   created_at: string;
 };
 

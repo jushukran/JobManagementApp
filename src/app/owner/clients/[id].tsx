@@ -62,16 +62,6 @@ export default function ClientDetail() {
     setInvited(true);
   }
 
-  async function toggleRecurrence(r: Recurrence) {
-    setActionError(null);
-    const { error } = await supabase.from('recurrences').update({ active: !r.active }).eq('id', r.id);
-    if (error) {
-      console.error('[client] toggle recurrence failed', error);
-      setActionError(error.message);
-    }
-    await reload();
-  }
-
   if (!data) {
     return <Screen>{loading ? <Loading /> : <ErrorText>{error ?? 'Client not found.'}</ErrorText>}</Screen>;
   }
@@ -80,7 +70,10 @@ export default function ClientDetail() {
     <Screen refreshing={loading} onRefresh={reload}>
       <Stack.Screen options={{ title: data.name }} />
       <Card>
-        <ThemedText>{data.name}</ThemedText>
+        <View style={styles.recurrence}>
+          <ThemedText style={styles.flex}>{data.name}</ThemedText>
+          <Button title="Edit" variant="secondary" onPress={() => router.push(`/owner/clients/edit?id=${data.id}`)} />
+        </View>
         {data.email ? <ThemedText type="small">{data.email}</ThemedText> : null}
         {data.phone ? <ThemedText type="small">{data.phone}</ThemedText> : null}
         {data.notes ? (
@@ -178,7 +171,7 @@ export default function ClientDetail() {
                   </ThemedText>
                 ) : null}
               </View>
-              <Button title={r.active ? 'Pause' : 'Resume'} variant="secondary" onPress={() => toggleRecurrence(r)} />
+              <Button title="Edit" variant="secondary" onPress={() => router.push(`/owner/recurrences/${r.id}`)} />
             </View>
           ))}
 
@@ -197,7 +190,8 @@ export default function ClientDetail() {
         </Card>
       ))}
       <ThemedText type="small" themeColor="textSecondary">
-        Pausing a schedule stops new jobs being generated; jobs already on the calendar stay until you cancel them.
+        Pausing or editing a schedule replaces its upcoming visits that nobody has touched yet; visits with work, notes,
+        photos or hand-made changes stay until you change them on the job page.
       </ThemedText>
     </Screen>
   );

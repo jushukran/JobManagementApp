@@ -5,7 +5,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { EMPTY_HOUSEHOLD, HouseholdFields, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chips, ConfirmButton, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDistance, getFix, mapsUrl } from '@/lib/location';
@@ -51,6 +51,8 @@ export default function EditProperty() {
   const [household, setHousehold] = useState(EMPTY_HOUSEHOLD);
   const [locating, setLocating] = useState<'gps' | 'geocode' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -114,6 +116,19 @@ export default function EditProperty() {
     } finally {
       setLocating(null);
     }
+  }
+
+  async function remove() {
+    setDeleting(true);
+    setDeleteError(null);
+    const { error } = await supabase.rpc('delete_property', { p_id: id });
+    setDeleting(false);
+    if (error) {
+      console.error('[property] delete_property failed', error);
+      setDeleteError(error.message);
+      return;
+    }
+    router.back();
   }
 
   async function save() {
@@ -282,7 +297,19 @@ export default function EditProperty() {
 
       {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
       <ErrorText>{error}</ErrorText>
-      <Button title="Save property" disabled={!address.trim() || !coordsValid} busy={busy} onPress={save} />
+      <Button title="Save property" disabled={!address.trim() || !coordsValid || deleting} busy={busy} onPress={save} />
+
+      <Heading>Delete</Heading>
+      <ThemedText type="small" themeColor="textSecondary">
+        Only a property with no jobs can be deleted; its schedules go with it.
+      </ThemedText>
+      <ConfirmButton
+        title="Delete property"
+        effect={`Delete ${data.label} (${data.address}) and its schedules? This can’t be undone.`}
+        busy={deleting}
+        onConfirm={remove}
+      />
+      <ErrorText>{deleteError}</ErrorText>
     </Screen>
   );
 }

@@ -7,6 +7,7 @@ import { CheckInPanel } from '@/components/check-in-panel';
 import { petWarnings } from '@/components/household';
 import { BeforeYouGo, ClientNotesEditor, FromTheClient, ReportProblem, TeamOnJob } from '@/components/job-guide';
 import { CLEANERS_NEEDED } from '@/components/owner/job-options';
+import { JobTimesEditor } from '@/components/owner/job-times-editor';
 import { JobChat } from '@/components/job-chat';
 import { JobPhotos } from '@/components/job-photos';
 import { ThemedText } from '@/components/themed-text';
@@ -129,6 +130,9 @@ export default function JobDetail() {
         </View>
         <ThemedText type="subtitle">{formatRange(job.scheduled_start, job.scheduled_end)}</ThemedText>
         <ThemedText themeColor="textSecondary">{job.title}</ThemedText>
+        {isOwner && (job.status === 'scheduled' || job.status === 'in_progress') ? (
+          <JobTimesEditor key={`${job.scheduled_start}|${job.scheduled_end}`} job={job} onSaved={reload} />
+        ) : null}
       </Card>
 
       <ErrorText>{error ?? actionError}</ErrorText>

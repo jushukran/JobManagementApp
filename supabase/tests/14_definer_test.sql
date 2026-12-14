@@ -164,6 +164,9 @@ select pg_temp.try(format('select public.set_property_instructions(%s, ''hijacke
 select pg_temp.try(format('select public.report_issue(%s, ''other'', ''x'')', pg_temp.a('job')));
 select pg_temp.try(format('select public.send_job_message(%s, ''hi'')', pg_temp.a('job')));
 select pg_temp.try(format('select public.set_checklist_item(%s, true)', pg_temp.a('item')));
+select pg_temp.try(format('select public.set_job_times(%s, now() + interval ''1 day'', now() + interval ''25 hours'')', pg_temp.a('job')));
+select pg_temp.try(format('select public.delete_property(%s)', pg_temp.a('prop')));
+select pg_temp.try(format('select public.delete_client(%s)', pg_temp.a('client')));
 
 -- Reads return nothing of org A.
 select pg_temp.check(

@@ -120,6 +120,31 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, bu
   );
 }
 
+/** A danger button that asks once more, saying what will happen, before it acts. */
+export function ConfirmButton({
+  title,
+  effect,
+  onConfirm,
+  busy,
+  icon = 'trash-2',
+}: {
+  title: string;
+  effect: string;
+  onConfirm: () => void;
+  busy?: boolean;
+  icon?: IconName;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button title={title} icon={icon} variant="secondary" onPress={() => setAsking(true)} />;
+  return (
+    <>
+      <Notice tone="warning">{effect}</Notice>
+      <Button title={title} icon={icon} variant="danger" busy={busy} onPress={onConfirm} />
+      <Button title="Keep it" variant="secondary" disabled={busy} onPress={() => setAsking(false)} />
+    </>
+  );
+}
+
 export function Field({ label, hint, ...input }: TextInputProps & { label: string; hint?: string }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);

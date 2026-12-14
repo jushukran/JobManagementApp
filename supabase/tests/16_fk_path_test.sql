@@ -61,8 +61,8 @@ select pg_temp.check((select confrelid = 'public.jobs'::regclass and cardinality
 
 select pg_temp.check((select confdeltype = 'r' from pg_constraint where conname = 'time_entries_job_id_fkey'),
   'time_entries → jobs stays ON DELETE RESTRICT');
-select pg_temp.check((select confdeltype = 'c' from pg_constraint where conname = 'jobs_property_id_fkey'),
-  'jobs → properties stays ON DELETE CASCADE');
+select pg_temp.check((select confdeltype = 'r' and cardinality(conkey) = 2 from pg_constraint where conname = 'jobs_property_id_fkey'),
+  'jobs → properties is ON DELETE RESTRICT (20270101000000: deleting a property never takes its jobs)');
 select pg_temp.check((select confdeltype = 'n'
                              and confdelsetcols = array[(select attnum from pg_attribute
                                                           where attrelid = 'public.jobs'::regclass
