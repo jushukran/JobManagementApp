@@ -39,8 +39,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   Role homes switch content with a state-driven `TabBar`, not router tabs.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
 - Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders` and `auto_close_stale_entries`,
-  and a per-minute pg_net call to `send-email` while `email_due()`. Recurring jobs are materialised only when the
-  owner taps "Fill next 8 weeks" or saves a schedule (see Backlog).
+  daily `extend_recurring_jobs` (all orgs, 8 weeks ahead), and a per-minute pg_net call to `send-email` while
+  `email_due()`. The owner can still fill schedules at once ("Fill next 8 weeks", saving a schedule).
 - Email: `email_log` is an outbox (tenant table, owner-read only, no API writes). Postgres-owned triggers on
   `booking_requests` (new → owners; new→quoted/scheduled/declined → requester), `quotes`/`invoices` (draft→sent →
   client) and `enqueue_job_reminders` (09:00+ org time the day before) queue one row per event, deduped by
@@ -62,7 +62,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (783 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (794 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -110,7 +110,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   cleaner's entries; open ones count to now) sets `added_at`, reason in `check_in_note`, no GPS. Screen
   `owner/time-entries/new?jobId=` from the job page; the timesheet flags it "Added by owner" instead of GPS flags.
 - Recurrence `weekday` uses Postgres `dow` (0 = Sunday), same as JS `Date.getDay()`.
-- `generate_recurring_jobs` is idempotent via unique `(recurrence_id, occurrence_date)`.
+- `generate_recurring_jobs` is idempotent via unique `(recurrence_id, occurrence_date)`. Its cross-org twin
+  `extend_recurring_jobs` (service-only, daily cron) must keep the same occurrence CTE; it sets org_id explicitly,
+  uses each org's time zone, skips lapsed orgs, and assigns default cleaners only while they're active members.
 - Users may edit only their own `full_name` and `phone` (`guard_profile_role` is an allowlist: every other
   profile column, incl. rate, email, role, `deactivated_at` and pet preferences, is owner-only). `delete_my_account` (App Store 5.1.1(v)) hard-deletes users with no work
   records and deactivates cleaners who have time entries, signed agreements or pay statements (records kept).
@@ -180,8 +182,6 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 - LOW: Background geofence auto-check-in would need a development build + "Always" location permission.
 
-- MED: Recurring jobs only extend when the owner acts. Add a Supabase cron (pg_cron) calling a
-  service-role variant of `generate_recurring_jobs` weekly.
 - MED: Editing/deleting recurrences, clients, properties and job times isn't in the UI yet (DB allows it).
 - LOW: Pausing a schedule doesn't cancel its already-generated future jobs.
 - Phases 2–4 per README.
