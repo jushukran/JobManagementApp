@@ -1,12 +1,19 @@
 import { addDays, startOfToday } from '@/lib/format';
 import { formatDistance } from '@/lib/location';
-import type { TimeEntry } from '@/lib/types';
+import type { PayPeriodKind, TimeEntry } from '@/lib/types';
 
 /** Open entries older than this are flagged as a probable forgotten check-out. */
 const STALE_OPEN_HOURS = 12;
 
 /** Human-readable reasons an entry needs the owner's eye. Empty = clean GPS-verified entry. */
-export function entryFlags(e: TimeEntry, now = new Date()): string[] {
+export function entryFlags(
+  e: Pick<
+    TimeEntry,
+    | 'check_in_at' | 'check_in_within' | 'check_in_distance_m' | 'check_in_lat' | 'check_in_note' | 'check_out_at'
+    | 'check_out_within' | 'check_out_distance_m' | 'check_out_lat' | 'check_out_note' | 'edited_at'
+  >,
+  now = new Date(),
+): string[] {
   const flags: string[] = [];
   // check-in and check-out are flagged by the same rules; keep the two calls identical.
   flags.push(...sideFlags('in', e.check_in_within, e.check_in_distance_m, e.check_in_lat, e.check_in_note));
@@ -64,3 +71,24 @@ export const PERIODS = [
   { value: 'last-week', label: 'Last week' },
   { value: 'last-30', label: 'Last 30 days' },
 ] as const;
+
+/** Days between two local midnights, DST-safe. */
+const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
+
+/** "YYYY-MM-DD" as local midnight. */
+export function parseDateKey(key: string) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/**
+ * The pay period containing `day`, `offset` periods away (-1 = the one before). Periods repeat every 7 or 14 days
+ * from `anchor`, also backwards. `to` is the last day (inclusive), like pay statements.
+ */
+export function payPeriodRange(kind: PayPeriodKind, anchor: string, offset = 0, day = startOfToday()) {
+  const len = kind === 'weekly' ? 7 : 14;
+  const start = parseDateKey(anchor);
+  const index = Math.floor(daysBetween(start, day) / len) + offset;
+  const from = addDays(start, index * len);
+  return { from, to: addDays(from, len - 1) };
+}

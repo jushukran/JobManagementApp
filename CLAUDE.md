@@ -81,6 +81,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - `record_stripe_payment` is idempotent on `stripe_session_id` and executable only by `service_role`.
 - Time on a pay statement is frozen (`guard_paid_time_entry`); withdraw the unpaid statement to edit it.
   Statement rate/total are snapshots.
+- Cleaner "My hours" reads only `my_hours(p_from, p_to)` (caller's own entries in `current_org()`, org-local dates
+  like `payable_entries`); its estimate is `pay_for` once per period, never per line. Pay periods come from
+  `business_settings.pay_period` (weekly|biweekly) + `pay_period_anchor`, repeating both ways from the anchor.
 - Prospects are `pending` profiles with `client_id` null on their requests. Pending users can only submit
   bookings and read their own requests; they must not see any other table. `convert_prospect_to_client`
   reuses an unlinked client with the same email (unique index on lower(email)) and refuses if the requester

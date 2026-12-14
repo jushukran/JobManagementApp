@@ -11,10 +11,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { isHexColor } from '@/lib/brand';
 import { bookingLink, logoUrl, uploadLogo } from '@/lib/org';
-import { formatDay } from '@/lib/format';
+import { formatDate } from '@/lib/documents';
+import { formatDay, isValidDate } from '@/lib/format';
 import { formatRate, parseRate } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
-import type { BusinessSettings, ContractorAgreement } from '@/lib/types';
+import type { BusinessSettings, ContractorAgreement, PayPeriodKind } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
 
 const SAMPLE_AGREEMENT = `SAMPLE ONLY – replace with your own wording and have it reviewed by a lawyer or accountant before use.
@@ -42,6 +43,7 @@ function BusinessForm() {
   const { refreshProfile } = useAuth();
   const [form, setForm] = useState<Record<string, string>>({});
   const [online, setOnline] = useState(false);
+  const [payPeriod, setPayPeriod] = useState<PayPeriodKind>('biweekly');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -56,7 +58,9 @@ function BusinessForm() {
       hst_number: s.hst_number ?? '',
       tax_rate: String(s.tax_rate_bp / 100),
       payment_terms_days: String(s.payment_terms_days),
+      pay_period_anchor: s.pay_period_anchor,
     });
+    setPayPeriod(s.pay_period);
     setOnline(s.online_payments_enabled);
     return s;
   }, []);
@@ -67,8 +71,14 @@ function BusinessForm() {
   };
   const rateBp = parseRate(form.tax_rate ?? '');
   const terms = Number(form.payment_terms_days);
+  const anchorOk = isValidDate((form.pay_period_anchor ?? '').trim());
   const valid =
-    (form.business_name ?? '').trim().length > 0 && rateBp !== null && Number.isInteger(terms) && terms >= 0 && terms <= 365;
+    (form.business_name ?? '').trim().length > 0 &&
+    rateBp !== null &&
+    Number.isInteger(terms) &&
+    terms >= 0 &&
+    terms <= 365 &&
+    anchorOk;
 
   async function save() {
     setBusy(true);
@@ -85,6 +95,8 @@ function BusinessForm() {
         tax_rate_bp: rateBp,
         payment_terms_days: terms,
         online_payments_enabled: online,
+        pay_period: payPeriod,
+        pay_period_anchor: form.pay_period_anchor.trim(),
       })
       .eq('id', true);
     setBusy(false);
@@ -140,6 +152,25 @@ function BusinessForm() {
         keyboardType="number-pad"
       />
 
+      <Heading>Pay period</Heading>
+      <Chips
+        options={[
+          { value: 'weekly', label: 'Weekly' },
+          { value: 'biweekly', label: 'Every 2 weeks' },
+        ]}
+        value={payPeriod}
+        onChange={(v) => {
+          setSaved(false);
+          setPayPeriod(v);
+        }}
+      />
+      <Field
+        label="A period starts on (YYYY-MM-DD)"
+        value={form.pay_period_anchor}
+        onChangeText={set('pay_period_anchor')}
+        hint={`Any past or future first day of a pay period. Cleaners see "This pay period" and an estimate of their pay from it${anchorOk ? ` (one starts ${formatDate(form.pay_period_anchor.trim())})` : ''}.`}
+      />
+
       <Heading>Online card payments</Heading>
       <Chips
         options={[
@@ -157,7 +188,7 @@ function BusinessForm() {
       </ThemedText>
       <StripeConnectCard />
 
-      {!valid ? <ErrorText>Name is required; rate like 13; terms 0–365 days.</ErrorText> : null}
+      {!valid ? <ErrorText>Name is required; rate like 13; terms 0–365 days; pay period start as YYYY-MM-DD.</ErrorText> : null}
       <ErrorText>{error}</ErrorText>
       {saved ? (
         <ThemedText type="small" themeColor="success">

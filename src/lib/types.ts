@@ -270,6 +270,41 @@ export type BusinessSettings = {
   next_invoice_no: number;
   next_quote_no: number;
   next_pay_no: number;
+  pay_period: PayPeriodKind;
+  /** First day of any one pay period (YYYY-MM-DD); periods repeat every 7 or 14 days from it. */
+  pay_period_anchor: string;
+};
+
+export type PayPeriodKind = 'weekly' | 'biweekly';
+
+/** One entry of `my_hours()`: the cleaner's own time, with the statement it was paid on, if any. */
+export type MyHoursEntry = Pick<
+  TimeEntry,
+  | 'id' | 'job_id' | 'check_in_at' | 'check_out_at' | 'check_in_within' | 'check_in_distance_m' | 'check_in_lat'
+  | 'check_in_note' | 'check_out_within' | 'check_out_distance_m' | 'check_out_lat' | 'check_out_note' | 'edited_at'
+  | 'pay_statement_id'
+> & {
+  job_title: string;
+  address: string | null;
+  /** null while still on the clock */
+  minutes: number | null;
+  statement_number: string | null;
+  statement_status: PayStatement['status'] | null;
+};
+
+/** `my_hours(p_from, p_to)`: pay is pay_for(minutes, rate), rounded once per period. */
+export type MyHours = {
+  from: string;
+  to: string;
+  hourly_rate_cents: number | null;
+  minutes: number;
+  jobs: number;
+  open_entries: number;
+  estimate_cents: number | null;
+  unpaid_minutes: number;
+  unpaid_estimate_cents: number | null;
+  entries: MyHoursEntry[];
+  statements: Pick<PayStatement, 'id' | 'number' | 'status' | 'period_start' | 'period_end' | 'total_minutes' | 'total_cents'>[];
 };
 
 /** Fields shared by quotes and invoices (same totals rule in the database). */

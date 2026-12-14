@@ -1,18 +1,19 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AgreementGate } from '@/components/agreement-gate';
+import { MyHoursView } from '@/components/cleaner/my-hours';
+import { DayStrip } from '@/components/day-strip';
 import { Handbook } from '@/components/handbook';
 import { JobList } from '@/components/job-list';
 import { ThemedText } from '@/components/themed-text';
-import { TimesheetView } from '@/components/timesheet-view';
 import { Badge, Button, Card, Empty, ErrorText, Loading, Screen, TabBar, type TabItem } from '@/components/ui';
 import { SubscriptionBanner } from '@/components/subscription';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
-import { addDays, startOfToday } from '@/lib/format';
+import { addDays, localDateKey, startOfToday } from '@/lib/format';
 import { fetchJobsBetween } from '@/lib/jobs';
 import { formatDate } from '@/lib/documents';
 import { formatMoney } from '@/lib/money';
@@ -56,7 +57,7 @@ export default function CleanerHome() {
       <SubscriptionBanner />
       <View style={styles.flex}>
         {tab === 'jobs' && <MyJobs />}
-        {tab === 'hours' && <TimesheetView mode="cleaner" />}
+        {tab === 'hours' && <MyHoursView />}
         {tab === 'pay' && <MyPay />}
         {tab === 'guide' && <Handbook />}
       </View>
@@ -65,19 +66,37 @@ export default function CleanerHome() {
   );
 }
 
+/** The calendar covers two weeks back (records) to four weeks ahead (planning). */
+const DAYS_BACK = 14;
+const DAYS_AHEAD = 28;
+
 function MyJobs() {
   const { signOut } = useAuth();
+  const [selected, setSelected] = useState(() => localDateKey(new Date()));
+  const stripDays = useMemo(
+    () => Array.from({ length: DAYS_BACK + DAYS_AHEAD + 1 }, (_, i) => addDays(startOfToday(), i - DAYS_BACK)),
+    [],
+  );
   // RLS limits this to jobs the cleaner is assigned to.
   const { data, error, loading, reload } = useLoad(
-    () => fetchJobsBetween(startOfToday(), addDays(startOfToday(), 14)),
+    () => fetchJobsBetween(addDays(startOfToday(), -DAYS_BACK), addDays(startOfToday(), DAYS_AHEAD + 1)),
     [],
   );
 
+  const counts: Record<string, number> = {};
+  for (const j of data ?? []) {
+    if (j.status === 'cancelled') continue;
+    const key = localDateKey(new Date(j.scheduled_start));
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  const dayJobs = (data ?? []).filter((j) => localDateKey(new Date(j.scheduled_start)) === selected);
+
   return (
     <Screen refreshing={loading} onRefresh={reload}>
+      <DayStrip days={stripDays} selected={selected} counts={counts} onSelect={setSelected} />
       <ErrorText>{error}</ErrorText>
       {data ? (
-        <JobList jobs={data} emptyText="No jobs assigned to you in the next two weeks." />
+        <JobList jobs={dayJobs} emptyText="No jobs for you on this day." />
       ) : loading ? (
         <Loading />
       ) : null}
