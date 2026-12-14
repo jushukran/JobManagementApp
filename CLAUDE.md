@@ -62,7 +62,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (794 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (827 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -138,6 +138,12 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   `purge-job-photos` Edge Function deletes the files via the Storage API (a SQL delete on storage.objects
   leaves the bytes). Scheduled daily by pg_cron + pg_net (SQL in the function header).
 - Recurring job times are wall-clock in `America/Toronto` (DST-correct); one-off jobs use device local time.
+- Schedule edits go through `update_recurrence` / `set_recurrence_active` / `delete_recurrence`: they delete the
+  schedule's *unworked* future jobs (`drop_unworked_jobs`: scheduled, future, not moved via `set_job_times`
+  (`rescheduled_at`), no client note, no cleaner beyond the defaults, no time/photos/lines/issues/chat/requests) and
+  refill with `generate_recurring_jobs`; other jobs are kept and counted. Deleted, not cancelled: a cancelled job
+  holds its occurrence slot. Clients/properties are deleted only via `delete_client` / `delete_property` (refuse
+  with jobs, quotes, invoices or a portal login); `jobs.property_id` is ON DELETE RESTRICT.
 - Checklists are copied onto jobs; editing a template never changes existing jobs.
 
 ## Gotchas
@@ -182,8 +188,6 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 - LOW: Background geofence auto-check-in would need a development build + "Always" location permission.
 
-- MED: Editing/deleting recurrences, clients, properties and job times isn't in the UI yet (DB allows it).
-- LOW: Pausing a schedule doesn't cancel its already-generated future jobs.
 - Phases 2–4 per README.
 
 ## Verification ritual
