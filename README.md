@@ -138,7 +138,7 @@ The first business (org #1) is free. Billing runs on the platform's own Stripe a
 npx expo start          # dev server
 npx tsc --noEmit        # typecheck
 npx expo lint           # lint
-scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 729 checks
+scripts/test-db.sh      # applies migrations to a throwaway local Postgres and runs 738 checks
 ```
 
 `scripts/test-db.sh` needs a local Postgres 16 install (defaults to `/Library/PostgreSQL/16/bin`; override with `PG_BIN`).

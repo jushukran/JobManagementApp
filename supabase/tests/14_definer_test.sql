@@ -73,7 +73,8 @@ select pg_temp.check(
          'set_stripe_account', 'set_stripe_charges_enabled',
          'org_subscription_trial', 'org_active', 'set_billing_customer', 'set_org_subscription',
          'email_sender', 'enqueue_email', 'email_on_request', 'email_lines', 'email_on_quote_sent',
-         'email_on_invoice_sent', 'enqueue_job_reminders', 'email_due', 'claim_emails', 'finish_email')),
+         'email_on_invoice_sent', 'enqueue_job_reminders', 'email_due', 'claim_emails', 'finish_email',
+         'email_quota_left')),
   'every security-definer function runs as cleanops_definer unless reviewed');
 
 select pg_temp.check(

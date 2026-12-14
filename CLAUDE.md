@@ -47,6 +47,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   `unique (org_id, dedupe_key)`. Edge Function `send-email` (`--no-verify-jwt`, no input) claims rows
   (`claim_emails`, service role), sends via Resend with the row id as Idempotency-Key, `finish_email`; 3 tries,
   10 min apart, nothing older than 2 days. From name = org name, Reply-To = settings email (else an owner's).
+  Quota (Resend free plan): `email_quota_left()` caps sends at 90/UTC day and 2,900/UTC month across all orgs; over
+  it, emails wait queued. Raise the caps in a migration after upgrading the plan.
   Env: RESEND_API_KEY, APP_URL, EMAIL_FROM, optional EMAIL_TEST_TO (redirects all mail, for the sandbox).
 
 ## Commands
@@ -60,7 +62,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (729 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (738 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.

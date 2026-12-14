@@ -248,6 +248,49 @@ select pg_temp.check(not public.email_due() and (select count(*) from public.cla
   'after 3 attempts an email is given up');
 reset role;
 
+-- ───────────────────────── Quota (Resend free plan: 90/day, 2,900/month with margin) ─────────────────────────
+
+select pg_temp.check(
+  not has_function_privilege('authenticated', 'public.email_quota_left()', 'execute')
+  and not has_function_privilege('anon', 'public.email_quota_left()', 'execute'),
+  'the quota is not visible through the API');
+
+create temp table quota0 as select public.email_quota_left() as n;
+grant select on quota0 to service_role;
+select public.enqueue_email(public.default_org_id(), 'quote_sent', null, 'quota-probe', 'probe@test', '{}');
+insert into public.email_log (org_id, kind, dedupe_key, to_email, payload, status, sent_at)
+select public.default_org_id(), 'quote_sent', 'quota-day-' || g, 'x@test', '{}', 'sent', now()
+  from generate_series(1, 90) g;
+select pg_temp.check(public.email_quota_left() = 0, '90 sent today use up the daily quota');
+set role service_role;
+select pg_temp.check(not public.email_due() and (select count(*) from public.claim_emails(100)) = 0,
+  'over the daily quota nothing is claimed, and the cron does not call the sender');
+reset role;
+select pg_temp.check((select status from public.email_log where dedupe_key = 'quota-probe') = 'queued',
+  'an email over the quota stays queued for later');
+
+update public.email_log set sent_at = date_trunc('day', now(), 'UTC') - interval '1 minute'
+ where dedupe_key like 'quota-day-%';
+select pg_temp.check(public.email_quota_left() > 0 or date_trunc('day', now(), 'UTC') = date_trunc('month', now(), 'UTC'),
+  'yesterday''s emails don''t count against today');
+
+insert into public.email_log (org_id, kind, dedupe_key, to_email, payload, status, sent_at)
+select public.default_org_id(), 'quote_sent', 'quota-month-' || g, 'x@test', '{}', 'sent',
+       date_trunc('month', now(), 'UTC') + interval '1 second'
+  from generate_series(1, 2900) g;
+select pg_temp.check(public.email_quota_left() = 0, '2,900 sent this month use up the monthly quota');
+
+delete from public.email_log where dedupe_key like 'quota-%' and dedupe_key <> 'quota-probe';
+select pg_temp.check(public.email_quota_left() = (select n from quota0), 'the quota frees up again');
+set role service_role;
+select pg_temp.check(public.email_due() and exists (select 1 from public.claim_emails(100) where dedupe_key = 'quota-probe'),
+  'under the quota the waiting email is claimed');
+select pg_temp.check(public.email_quota_left() = (select n from quota0) - (select count(*) from public.email_log
+                       where status = 'sending' and claimed_at >= date_trunc('day', now(), 'UTC')
+                         and dedupe_key = 'quota-probe'),
+  'an email being sent counts against the quota');
+reset role;
+
 rollback;
 
 \echo 'ALL EMAIL CHECKS PASSED'
