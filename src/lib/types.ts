@@ -220,6 +220,8 @@ export type TimeEntry = {
   check_out_note: string | null;
   edited_by: string | null;
   edited_at: string | null;
+  /** set when pg_cron closed a forgotten check-out; check_out_at is then an estimate */
+  auto_closed_at: string | null;
   pay_statement_id: string | null;
   created_at: string;
 };
@@ -282,7 +284,7 @@ export type MyHoursEntry = Pick<
   TimeEntry,
   | 'id' | 'job_id' | 'check_in_at' | 'check_out_at' | 'check_in_within' | 'check_in_distance_m' | 'check_in_lat'
   | 'check_in_note' | 'check_out_within' | 'check_out_distance_m' | 'check_out_lat' | 'check_out_note' | 'edited_at'
-  | 'pay_statement_id'
+  | 'auto_closed_at' | 'pay_statement_id'
 > & {
   job_title: string;
   address: string | null;

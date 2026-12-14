@@ -2,7 +2,7 @@ import { addDays, startOfToday } from '@/lib/format';
 import { formatDistance } from '@/lib/location';
 import type { PayPeriodKind, TimeEntry } from '@/lib/types';
 
-/** Open entries older than this are flagged as a probable forgotten check-out. */
+/** Open entries older than this are flagged as a probable forgotten check-out; auto_close_stale_entries uses the same 12 h. */
 const STALE_OPEN_HOURS = 12;
 
 /** Human-readable reasons an entry needs the owner's eye. Empty = clean GPS-verified entry. */
@@ -11,13 +11,19 @@ export function entryFlags(
     TimeEntry,
     | 'check_in_at' | 'check_in_within' | 'check_in_distance_m' | 'check_in_lat' | 'check_in_note' | 'check_out_at'
     | 'check_out_within' | 'check_out_distance_m' | 'check_out_lat' | 'check_out_note' | 'edited_at'
+    | 'auto_closed_at'
   >,
   now = new Date(),
 ): string[] {
   const flags: string[] = [];
   // check-in and check-out are flagged by the same rules; keep the two calls identical.
   flags.push(...sideFlags('in', e.check_in_within, e.check_in_distance_m, e.check_in_lat, e.check_in_note));
-  if (e.check_out_at) {
+  if (e.check_out_at && e.auto_closed_at) {
+    // an owner correction made after the auto-close replaces the estimate
+    if (!e.edited_at || new Date(e.edited_at) < new Date(e.auto_closed_at)) {
+      flags.push('No check-out; closed automatically at the scheduled end (estimated time)');
+    }
+  } else if (e.check_out_at) {
     flags.push(...sideFlags('out', e.check_out_within, e.check_out_distance_m, e.check_out_lat, e.check_out_note));
   } else if (now.getTime() - new Date(e.check_in_at).getTime() > STALE_OPEN_HOURS * 3600_000) {
     flags.push(`Still on the clock after ${STALE_OPEN_HOURS} h; probably forgot to check out`);

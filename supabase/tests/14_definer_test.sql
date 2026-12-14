@@ -74,7 +74,7 @@ select pg_temp.check(
          'org_subscription_trial', 'org_active', 'set_billing_customer', 'set_org_subscription',
          'email_sender', 'enqueue_email', 'email_on_request', 'email_lines', 'email_on_quote_sent',
          'email_on_invoice_sent', 'enqueue_job_reminders', 'email_due', 'claim_emails', 'finish_email',
-         'email_quota_left')),
+         'email_quota_left', 'auto_close_stale_entries')),
   'every security-definer function runs as cleanops_definer unless reviewed');
 
 select pg_temp.check(

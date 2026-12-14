@@ -38,9 +38,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   `src/components/ui.tsx`, icons from `@react-native-vector-icons/lucide` (not the deprecated `@expo/vector-icons`).
   Role homes switch content with a state-driven `TabBar`, not router tabs.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
-- Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders`, and a per-minute pg_net call to
-  `send-email` while `email_due()`. Recurring jobs are materialised only when the owner taps
-  "Fill next 8 weeks" or saves a schedule (see Backlog).
+- Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders` and `auto_close_stale_entries`,
+  and a per-minute pg_net call to `send-email` while `email_due()`. Recurring jobs are materialised only when the
+  owner taps "Fill next 8 weeks" or saves a schedule (see Backlog).
 - Email: `email_log` is an outbox (tenant table, owner-read only, no API writes). Postgres-owned triggers on
   `booking_requests` (new → owners; new→quoted/scheduled/declined → requester), `quotes`/`invoices` (draft→sent →
   client) and `enqueue_job_reminders` (09:00+ org time the day before) queue one row per event, deduped by
@@ -62,7 +62,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (757 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (770 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -103,6 +103,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - `check_in` refuses with `agreement_required` until the cleaner signs the latest agreement version;
   `check_out` is deliberately not gated (never strand a cleaner on the clock).
 - Owner edits to time entries are stamped (`edited_by/edited_at`) by trigger; GPS columns are never overwritten.
+- Auto check-out: `auto_close_stale_entries()` (service-role, hourly, all orgs) closes entries open > 12 h at the
+  job's scheduled end (late check-in: + scheduled length), capped at 12 h, and sets `auto_closed_at`; job status is
+  untouched. The 12 h matches `STALE_OPEN_HOURS` in `src/lib/timesheet.ts`; the flag clears after a later owner edit.
 - Recurrence `weekday` uses Postgres `dow` (0 = Sunday), same as JS `Date.getDay()`.
 - `generate_recurring_jobs` is idempotent via unique `(recurrence_id, occurrence_date)`.
 - Users may edit only their own `full_name` and `phone` (`guard_profile_role` is an allowlist: every other
@@ -172,8 +175,6 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - LOW: Overpayment via two Stripe sessions for different balances is recorded (invoice shows paid > total).
 - LOW: Contractor HST (cleaners who charge you HST) isn't modelled on pay statements.
 
-- MED: No automatic check-out; forgotten ones show as "still on the clock" (flagged after 12 h) until the
-  owner corrects them. Consider a nightly job that closes and flags them.
 - MED: Owner can't add a time entry from scratch (only correct existing ones).
 - LOW: Background geofence auto-check-in would need a development build + "Always" location permission.
 
