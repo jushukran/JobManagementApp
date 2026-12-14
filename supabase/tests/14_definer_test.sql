@@ -129,6 +129,8 @@ select set_config('t.b_lines', (select count(*)::text from public.line_items
 set role authenticated;
 select pg_temp.act_as('ownerb@test');
 select pg_temp.try(format('select public.set_job_status(%s, ''cancelled'')', pg_temp.a('job')));
+select pg_temp.try(format('select public.add_time_entry(%s, %s, now() - interval ''3 hours'', now() - interval ''2 hours'', ''x'')',
+                          pg_temp.a('job'), pg_temp.a('cleaner')));
 select pg_temp.try(format('select public.create_job(%s, ''x'', now(), now() + interval ''1 hour'', null, null, null, 0)', pg_temp.a('prop')));
 select pg_temp.try(format('select public.apply_checklist_template((select id from public.jobs limit 1), %s)', pg_temp.a('template')));
 select pg_temp.try('select public.generate_recurring_jobs(current_date + 60, ''America/Toronto'')');

@@ -354,7 +354,17 @@ export default function JobDetail() {
             </Notice>
           ))}
 
-          <Heading>Time on this job</Heading>
+          <Heading
+            right={
+              <Button
+                title="Add time"
+                variant="secondary"
+                icon="plus"
+                onPress={() => router.push(`/owner/time-entries/new?jobId=${job.id}`)}
+              />
+            }>
+            Time on this job
+          </Heading>
           {data.entries.length === 0 ? <Empty icon="clock">Nobody has checked in yet.</Empty> : null}
           {data.entries.map((e) => (
             <Card key={e.id} onPress={() => router.push(`/owner/time-entries/${e.id}`)}>

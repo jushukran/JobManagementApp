@@ -13,6 +13,7 @@ export default function OwnerLayout() {
       <Stack.Screen name="properties/new" options={{ title: 'New property', presentation: 'modal' }} />
       <Stack.Screen name="properties/[id]" options={{ title: 'Property' }} />
       <Stack.Screen name="time-entries/[id]" options={{ title: 'Time entry' }} />
+      <Stack.Screen name="time-entries/new" options={{ title: 'Add time', presentation: 'modal' }} />
       <Stack.Screen name="new-document" options={{ presentation: 'modal' }} />
       <Stack.Screen name="requests/[id]" options={{ title: 'Request' }} />
       <Stack.Screen name="pay/new" options={{ title: 'New pay statement', presentation: 'modal' }} />

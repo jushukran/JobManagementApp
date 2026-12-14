@@ -11,11 +11,17 @@ export function entryFlags(
     TimeEntry,
     | 'check_in_at' | 'check_in_within' | 'check_in_distance_m' | 'check_in_lat' | 'check_in_note' | 'check_out_at'
     | 'check_out_within' | 'check_out_distance_m' | 'check_out_lat' | 'check_out_note' | 'edited_at'
-    | 'auto_closed_at'
+    | 'auto_closed_at' | 'added_at'
   >,
   now = new Date(),
 ): string[] {
   const flags: string[] = [];
+  // Owner-added time has no GPS on either side: one flag with the reason instead of two "without location".
+  if (e.added_at) {
+    flags.push(`Added by owner${e.check_in_note ? `: “${e.check_in_note}”` : ''}`);
+    if (e.edited_at) flags.push('Times edited by owner');
+    return flags;
+  }
   // check-in and check-out are flagged by the same rules; keep the two calls identical.
   flags.push(...sideFlags('in', e.check_in_within, e.check_in_distance_m, e.check_in_lat, e.check_in_note));
   if (e.check_out_at && e.auto_closed_at) {

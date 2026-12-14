@@ -62,7 +62,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - No-password route: `scripts/sql-editor-bundle.sh <dir>` wraps migrations for the dashboard SQL Editor
   (same tracking table). Copy with `LC_CTYPE=UTF-8 pbcopy`; verify the pasted text by SHA-256 before running.
 - DB tests: `scripts/test-db.sh` — throwaway Postgres 16, applies migrations, runs `supabase/tests/NN_*_test.sql`
-  in order (770 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
+  in order (783 checks). Money helpers in `src/lib/money.ts` have no unit-test harness in the repo yet.
 - Native compile check (web never bundles `read-bytes.ts` or geocoding):
   `npx expo export --platform ios --platform android --output-dir <tmp>`.
 - Restart after `.env` edits: `EXPO_PUBLIC_*` vars are inlined at bundle time; restart `expo start`.
@@ -106,6 +106,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - Auto check-out: `auto_close_stale_entries()` (service-role, hourly, all orgs) closes entries open > 12 h at the
   job's scheduled end (late check-in: + scheduled length), capped at 12 h, and sets `auto_closed_at`; job status is
   untouched. The 12 h matches `STALE_OPEN_HOURS` in `src/lib/timesheet.ts`; the flag clears after a later owner edit.
+- Owner-added time: `add_time_entry` (owner, cleaner assigned, reason required, past, <= 24 h, no overlap with the
+  cleaner's entries; open ones count to now) sets `added_at`, reason in `check_in_note`, no GPS. Screen
+  `owner/time-entries/new?jobId=` from the job page; the timesheet flags it "Added by owner" instead of GPS flags.
 - Recurrence `weekday` uses Postgres `dow` (0 = Sunday), same as JS `Date.getDay()`.
 - `generate_recurring_jobs` is idempotent via unique `(recurrence_id, occurrence_date)`.
 - Users may edit only their own `full_name` and `phone` (`guard_profile_role` is an allowlist: every other
@@ -175,7 +178,6 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - LOW: Overpayment via two Stripe sessions for different balances is recorded (invoice shows paid > total).
 - LOW: Contractor HST (cleaners who charge you HST) isn't modelled on pay statements.
 
-- MED: Owner can't add a time entry from scratch (only correct existing ones).
 - LOW: Background geofence auto-check-in would need a development build + "Always" location permission.
 
 - MED: Recurring jobs only extend when the owner acts. Add a Supabase cron (pg_cron) calling a
