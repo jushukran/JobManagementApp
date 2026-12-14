@@ -47,5 +47,6 @@ example
 
 # Local-only: machine-specific notes and preview config
 NOTES.md
+NOTES-archive.md
 .claude/launch.json
 .claude/settings.local.json
