@@ -1,0 +1,41 @@
+# Daily outside check of the live app: the Supabase project as an anonymous visitor (scripts/check-supabase.sh:
+# reachable, RLS hides every table, functions refuse anonymous callers) and the web app's page. Read-only, no
+# secrets. A failed run emails the repo owner. The daily request also keeps a free-plan project from pausing.
+name: Health check
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash  # -eo pipefail: the check's exit code survives the tee
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Supabase (anonymous view)
+        env:
+          SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY }}
+          ENV_FILE: ${{ runner.temp }}/health.env
+        run: |
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_KEY" > "$ENV_FILE"
+          bash scripts/check-supabase.sh | tee "$RUNNER_TEMP/supabase.txt"
+          grep -E '^(FAIL|note)' "$RUNNER_TEMP/supabase.txt" >> "$GITHUB_STEP_SUMMARY" || true
+          tail -1 "$RUNNER_TEMP/supabase.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Web app
+        run: |
+          site="https://${GITHUB_REPOSITORY_OWNER}.github.io$(jq -r '.expo.experiments.baseUrl // ""' app.json)/"
+          code="$(curl -sS -o /dev/null -m 20 -w '%{http_code}' "$site" || echo 000)"
+          echo "web app $site: HTTP $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 200 ]
