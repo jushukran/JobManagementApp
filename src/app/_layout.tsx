@@ -92,6 +92,7 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'owner' || role === 'cleaner'}>
         <Stack.Screen name="pay/[id]" options={{ title: 'Pay statement', ...detailScreenOptions }} />
+        <Stack.Screen name="visits/[id]" options={{ title: 'Previous visits', ...detailScreenOptions }} />
       </Stack.Protected>
     </Stack>
   );

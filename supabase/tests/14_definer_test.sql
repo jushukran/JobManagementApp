@@ -161,6 +161,7 @@ select pg_temp.try(format('select public.quote_request(%s)', pg_temp.a('req')));
 select pg_temp.try(format('select public.request_property(%s)', pg_temp.a('req')));
 select pg_temp.try(format('select public.resolve_issue(%s)', pg_temp.a('issue')));
 select pg_temp.try(format('select public.set_property_instructions(%s, ''hijacked'')', pg_temp.a('prop')));
+select pg_temp.try(format('select public.set_property_supplies(%s, ''hijacked'')', pg_temp.a('prop')));
 select pg_temp.try(format('select public.report_issue(%s, ''other'', ''x'')', pg_temp.a('job')));
 select pg_temp.try(format('select public.send_job_message(%s, ''hi'')', pg_temp.a('job')));
 select pg_temp.try(format('select public.set_checklist_item(%s, true)', pg_temp.a('item')));
@@ -176,6 +177,8 @@ select pg_temp.check(
 select pg_temp.check((select count(*) from public.job_team((select v::uuid from a where k = 'job'))) = 0, 'job_team: no org A team');
 select pg_temp.check(public.job_chat((select v::uuid from a where k = 'job')) is null, 'job_chat: no org A messages');
 select pg_temp.check(public.job_photo_rule((select v::uuid from a where k = 'job')) is null, 'job_photo_rule: org A job not found');
+select pg_temp.check(not public.can_see_property_history((select v::uuid from a where k = 'prop')),
+  'property_history: org A property not found');
 select pg_temp.check((public.geofence_check((select v::uuid from a where k = 'prop'), 43.7, -79.4, 5)).distance_m is null,
   'geofence_check: org A property location not used');
 select pg_temp.check(
@@ -201,6 +204,7 @@ select pg_temp.try(format('select public.respond_to_quote(%s, true)', pg_temp.a(
 select pg_temp.try(format('select public.request_job_change(%s, ''x'', null, null)', pg_temp.a('job')));
 select pg_temp.try(format('select public.set_job_client_note(%s, ''hijacked'')', pg_temp.a('job')));
 select pg_temp.try(format('select public.set_property_instructions(%s, ''hijacked'')', pg_temp.a('prop')));
+select pg_temp.try(format('select public.set_property_supplies(%s, ''hijacked'')', pg_temp.a('prop')));
 select pg_temp.try(format('select public.set_property_household(%s, 1::smallint, 0::smallint, null, null, null, null, null)', pg_temp.a('prop')));
 select pg_temp.try(format('select public.set_request_household(%s, 1::smallint, 0::smallint, null, null, null, null, null)', pg_temp.a('req')));
 select pg_temp.try(format('select public.withdraw_request(%s)', pg_temp.a('req')));

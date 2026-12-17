@@ -132,6 +132,7 @@ export function BeforeYouGo({ job, officePhone }: { job: JobListRow; officePhone
             ? 'No mop and bucket on site: bring the Swiffer.'
             : 'Not sure about a mop and bucket: bring the Swiffer.'}
       </Line>
+      {p.onsite_supplies ? <Line icon="package">Already on site: {p.onsite_supplies}</Line> : null}
       {p.photo_rule === 'none' ? <Line icon="camera-off">No photos at this property.</Line> : null}
       {p.photo_rule === 'required' ? (
         <Line icon="camera" tone="warning">

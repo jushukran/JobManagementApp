@@ -129,8 +129,36 @@ export type Property = {
   client_vacuum: boolean | null;
   client_mop: boolean | null;
   key_required: boolean;
+  /** What is already at the property; written through set_property_supplies (owner or an assigned cleaner). */
+  onsite_supplies: string | null;
+  onsite_supplies_updated_at: string | null;
   created_at: string;
 } & Household;
+
+/** property_history(p_property_id, p_limit): last completed visits, newest first. */
+export type PropertyHistory = {
+  property: Pick<Property, 'id' | 'label' | 'address' | 'onsite_supplies' | 'onsite_supplies_updated_at' | 'client_vacuum' | 'client_mop'>;
+  /** Labour minutes per visit, over visits with closed time and no auto-closed (estimated) entry. */
+  avg_minutes: number | null;
+  timed_visits: number;
+  estimated_visits: number;
+  visits: {
+    job_id: string;
+    title: string;
+    scheduled_start: string;
+    completed_at: string | null;
+    minutes: number | null;
+    estimated: boolean;
+    job_notes: string | null;
+    client_note: string | null;
+    cleaners: string[];
+    notes: { at: string; kind: 'check_in' | 'check_out'; text: string; by: string }[];
+    issues: { kind: IssueKind; note: string | null; resolved: boolean }[];
+    checklist_total: number;
+    checklist_skipped: string[];
+    photo_count: number;
+  }[];
+};
 
 export type JobIssue = {
   id: string;
@@ -427,6 +455,7 @@ export type JobWithPlace = Job & {
     | 'client_vacuum'
     | 'client_mop'
     | 'key_required'
+    | 'onsite_supplies'
     | keyof Household
   > & {
     client: Pick<Client, 'id' | 'name' | 'phone'> | null;

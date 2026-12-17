@@ -144,6 +144,14 @@ export default function JobDetail() {
       {isCleaner && canWork ? <BeforeYouGo job={job} officePhone={data.officePhone} /> : null}
       {isCleaner && canWork && job.cleaners_needed > 1 ? <TeamOnJob jobId={job.id} me={profile!.id} /> : null}
       {isCleaner || isOwner ? <FromTheClient job={job} /> : null}
+      {(isOwner || (isCleaner && canWork)) && job.property ? (
+        <Button
+          title="Previous visits"
+          icon="history"
+          variant="secondary"
+          onPress={() => router.push(`/visits/${job.property!.id}`)}
+        />
+      ) : null}
       {profile?.role === 'client' ? <ClientNotesEditor job={job} onSaved={reload} /> : null}
       {isOwner || canWork || profile?.role === 'client' ? (
         <JobChat
