@@ -5,7 +5,8 @@ import { Loading } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
 export default function Index() {
-  const { session, profile, memberships, profileReady, profileError } = useAuth();
+  const { session, needsCode, profile, memberships, profileReady, profileError } = useAuth();
+  if (needsCode) return <Redirect href="/sign-in" />;
   if (!session) return <Landing />;
   // Right after sign-in the memberships are still loading; an empty list would look like a new user.
   if (!profileReady) return <Loading />;

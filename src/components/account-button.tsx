@@ -187,6 +187,15 @@ export function AccountButton() {
             ) : (
               <>
                 <Button
+                  title="Sign-in and security"
+                  icon="shield-check"
+                  variant="secondary"
+                  onPress={() => {
+                    close();
+                    router.push('/security');
+                  }}
+                />
+                <Button
                   title="Start a new business"
                   icon="plus"
                   variant="secondary"

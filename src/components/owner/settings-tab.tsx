@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -34,6 +35,8 @@ export function SettingsTab() {
       <BusinessForm />
       <BrandingForm />
       <Agreement />
+      <Heading>Sign-in and security</Heading>
+      <Button title="Two-step sign-in" icon="shield-check" variant="secondary" onPress={() => router.push('/security')} />
       <Button title="Sign out" variant="secondary" onPress={signOut} />
     </Screen>
   );
