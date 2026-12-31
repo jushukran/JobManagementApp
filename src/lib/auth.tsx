@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 import { supabase } from '@/lib/supabase';
+import { logTwoStep } from '@/lib/two-step';
 import type { Organization, Profile, UserRole } from '@/lib/types';
 
 export type Membership = {
@@ -91,6 +92,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const active = list.find((m) => m.org_id === own.active_org_id);
     setProfileError(null);
     setMemberships(list);
+    // The access log covers owners' sign-in only.
+    if (list.some((m) => m.role === 'owner')) logTwoStep();
     // profiles.role mirrors only one org; the membership of the active org is the truth.
     setProfile({
       ...own,

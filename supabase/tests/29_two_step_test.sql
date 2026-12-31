@@ -198,6 +198,7 @@ insert into calls (fn, who, args)
 select v.fn, v.who || '@test', format(v.args, variadic coalesce(v.ids, '{}')::text[]) from k, lateral (values
   ('needs_code', 'sw-owner', '', null::uuid[]),
   ('caller_id', 'sw-owner', '', null),
+  ('sync_two_step', 'sw-owner', '', null),
   ('current_org', 'sw-owner', '', null),
   ('my_role', 'sw-owner', '', null),
   ('is_owner', 'sw-owner', '', null),

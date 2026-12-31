@@ -504,3 +504,22 @@ export type JobChatMessage = {
   created_at: string;
 };
 export type JobChat = { open: boolean; messages: JobChatMessage[] };
+
+/** access_log: ids and roles only; names are looked up while the person is still in the business. */
+export type AccessLogEntry = {
+  id: string;
+  at: string;
+  actor_id: string | null;
+  action:
+    | 'two_step_on'
+    | 'two_step_off'
+    | 'password_changed'
+    | 'email_changed'
+    | 'invite_sent'
+    | 'member_joined'
+    | 'role_changed'
+    | 'member_removed'
+    | 'account_deleted';
+  subject_id: string | null;
+  subject_role: UserRole | null;
+};

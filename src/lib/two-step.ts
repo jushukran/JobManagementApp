@@ -29,6 +29,12 @@ function plain(error: { message: string; code?: string }) {
   }
 }
 
+/** Lets the access log catch up with what is on now. A failure is logged, not shown: the next start tries again. */
+export async function logTwoStep() {
+  const { error } = await supabase.rpc('sync_two_step');
+  if (error) console.error('[two-step] sync_two_step failed', error);
+}
+
 async function factors() {
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw new Error(plain(error));
@@ -69,6 +75,7 @@ export async function startSetup(): Promise<Setup> {
 export async function confirmSetup(id: string, code: string) {
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code });
   if (error) throw new Error(plain(error));
+  await logTwoStep();
 }
 
 async function remove(id: string) {
@@ -82,4 +89,5 @@ export async function removeAuthenticator(id: string) {
   // The session may have rested on this authenticator: get its new standing now, not at the next hourly refresh.
   const { error } = await supabase.auth.refreshSession();
   if (error) console.error('[two-step] refreshing the session failed', error);
+  await logTwoStep();
 }

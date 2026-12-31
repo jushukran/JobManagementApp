@@ -32,7 +32,7 @@ export function CodeField({ value, onChange, onDone }: { value: string; onChange
 }
 
 /** Turn two-step sign-in on or off, and keep a second authenticator for a lost phone. */
-export function TwoStepCard() {
+export function TwoStepCard({ onChanged }: { onChanged?: () => void }) {
   const { data: list, error: loadError, loading, reload } = useLoad(authenticators, []);
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState('');
@@ -62,6 +62,7 @@ export function TwoStepCard() {
       setSetup(null);
       setCode('');
       await reload();
+      onChanged?.();
     });
   const cancel = () =>
     run('cancelling', async () => {
@@ -75,6 +76,7 @@ export function TwoStepCard() {
       await removeAuthenticator(id);
       setRemoving(null);
       await reload();
+      onChanged?.();
     });
 
   return (

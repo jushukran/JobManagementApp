@@ -36,7 +36,7 @@ export function SettingsTab() {
       <BrandingForm />
       <Agreement />
       <Heading>Sign-in and security</Heading>
-      <Button title="Two-step sign-in" icon="shield-check" variant="secondary" onPress={() => router.push('/security')} />
+      <Button title="Two-step sign-in and access log" icon="shield-check" variant="secondary" onPress={() => router.push('/security')} />
       <Button title="Sign out" variant="secondary" onPress={signOut} />
     </Screen>
   );
