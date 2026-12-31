@@ -50,6 +50,7 @@ export function DayStrip({
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
+              aria-pressed={isSelected}
               accessibilityLabel={`${WEEKDAYS[d.getDay()]} ${MONTHS[d.getMonth()]} ${d.getDate()}${isToday ? ', today' : ''}, ${count} visit${count === 1 ? '' : 's'}`}
               onPress={() => onSelect(key)}
               style={({ pressed }) => [

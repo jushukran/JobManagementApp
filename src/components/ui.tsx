@@ -94,13 +94,14 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, bu
     primary: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
     accent: { bg: theme.accent, fg: theme.onAccent, border: theme.accent },
     secondary: { bg: theme.surface, fg: theme.text, border: theme.border },
-    danger: { bg: theme.danger, fg: '#FFFFFF', border: theme.danger },
+    danger: { bg: theme.danger, fg: theme.surface, border: theme.danger },
   }[variant];
   const inactive = disabled || busy;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy }}
+      aria-busy={busy}
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [
@@ -152,6 +153,7 @@ export function Field({ label, hint, ...input }: TextInputProps & { label: strin
     <View style={styles.field}>
       <ThemedText style={styles.label}>{label}</ThemedText>
       <TextInput
+        aria-label={label}
         placeholderTextColor={theme.textSecondary}
         {...input}
         onFocus={(e) => {
@@ -201,6 +203,7 @@ export function Chips<T extends string | number>({
             key={String(o.value)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
+            aria-pressed={selected}
             onPress={() => onChange(o.value)}
             style={({ pressed }) => [
               styles.chip,
@@ -232,7 +235,7 @@ export function Segmented<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.segmented, { backgroundColor: theme.backgroundElement }]}>
+    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: theme.backgroundElement }]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -240,6 +243,7 @@ export function Segmented<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(o.value)}
             style={[
               styles.segment,
@@ -354,7 +358,7 @@ export function TabBar<T extends string>({
         styles.tabBar,
         { backgroundColor: theme.surface, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, Spacing.two) },
       ]}>
-      <View style={styles.tabBarInner}>
+      <View accessibilityRole="tablist" style={styles.tabBarInner}>
         {items.map((item) => {
           const selected = item.value === value;
           const color = selected ? theme.tint : theme.textSecondary;
@@ -363,6 +367,7 @@ export function TabBar<T extends string>({
               key={item.value}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
+              aria-selected={selected}
               accessibilityLabel={item.badge ? `${item.label}, ${item.badge} new` : item.label}
               onPress={() => onChange(item.value)}
               style={styles.tab}>
@@ -370,7 +375,7 @@ export function TabBar<T extends string>({
                 <Icon name={item.icon} size={22} color={color} />
                 {item.badge ? (
                   <View style={[styles.tabBadge, { backgroundColor: theme.danger, borderColor: theme.surface }]}>
-                    <Text style={styles.tabBadgeText}>{item.badge > 9 ? '9+' : item.badge}</Text>
+                    <Text style={[styles.tabBadgeText, { color: theme.surface }]}>{item.badge > 9 ? '9+' : item.badge}</Text>
                   </View>
                 ) : null}
               </View>
@@ -473,7 +478,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: 800 },
+  tabBadgeText: { fontSize: 10, fontWeight: 800 },
   tabLabel: { fontSize: 11, lineHeight: 14 },
   markFace: { alignItems: 'center', justifyContent: 'center' },
 });

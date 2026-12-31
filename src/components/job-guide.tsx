@@ -371,6 +371,7 @@ export function ReportProblem({ jobId }: { jobId: string }) {
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => setKind(o.value)}
               style={[
                 styles.choice,

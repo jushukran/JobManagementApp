@@ -213,6 +213,7 @@ export function CheckInPanel({ jobId, jobStatus, entries, onChanged }: Props) {
                   key={r}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
+                  aria-checked={selected}
                   onPress={() => setChoice(r)}
                   style={[
                     styles.choice,
