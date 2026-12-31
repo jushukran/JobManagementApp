@@ -115,9 +115,10 @@ export function AccountButton() {
       </Pressable>
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
-        <Pressable accessibilityLabel="Close account menu" style={styles.overlay} onPress={close}>
-          <Pressable
-            onPress={() => {}}
+        <View style={styles.overlay}>
+          {/* Behind the menu, never around it: a pressable hides everything inside it from screen readers. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Close account menu" style={StyleSheet.absoluteFill} onPress={close} />
+          <View
             style={[
               styles.sheet,
               {
@@ -238,8 +239,8 @@ export function AccountButton() {
                 )}
               </>
             )}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );

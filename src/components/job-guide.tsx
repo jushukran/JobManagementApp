@@ -405,16 +405,18 @@ function Sheet({
   const theme = useTheme();
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={styles.overlay} onPress={onClose}>
-        <Pressable onPress={() => {}} style={[styles.sheet, { backgroundColor: theme.surface }]}>
+      <View style={styles.overlay}>
+        {/* Behind the sheet, never around it: a pressable hides everything inside it from screen readers. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={[styles.grabber, { backgroundColor: theme.border }]} />
           <ThemedText type="smallBold" style={styles.title}>
             {title}
           </ThemedText>
           {children}
           <Button title="Cancel" variant="secondary" onPress={onClose} />
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
