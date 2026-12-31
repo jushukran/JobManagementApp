@@ -69,7 +69,7 @@ function RootNavigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
-        <Stack.Screen name="new-business" options={{ title: 'Start a business', ...detailScreenOptions }} />
+        <Stack.Screen name="new-business" options={{ title: 'Start a business', ...detailScreenOptions, headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !hasAccess}>
         <Stack.Screen name="pending" options={{ title: 'Waiting for access', headerRight: accountHeaderRight }} />

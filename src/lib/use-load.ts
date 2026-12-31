@@ -6,7 +6,8 @@ type LoadResult<T> = { data: T | null; error: string | null; loading: boolean; r
 /**
  * Runs `fn` whenever the screen gains focus (so lists refresh after editing on a pushed screen)
  * and again whenever a value in `deps` changes. `fn` should throw on failure; the message is
- * surfaced to the screen and logged. `deps` must be JSON-serialisable.
+ * surfaced to the screen and logged. Only the latest run counts: a slow earlier answer never
+ * replaces it. `deps` must be JSON-serialisable.
  */
 export function useLoad<T>(fn: () => Promise<T>, deps: readonly unknown[]): LoadResult<T> {
   const [data, setData] = useState<T | null>(null);
@@ -20,18 +21,22 @@ export function useLoad<T>(fn: () => Promise<T>, deps: readonly unknown[]): Load
     fnRef.current = fn;
   });
 
+  const runRef = useRef(0);
   const depsKey = JSON.stringify(deps);
   const reload = useCallback(async () => {
+    const run = ++runRef.current;
     setLoading(true);
     try {
-      setData(await fnRef.current());
+      const next = await fnRef.current();
+      if (run !== runRef.current) return;
+      setData(next);
       setError(null);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       console.error('[load] failed', depsKey, e);
-      setError(message);
+      if (run === runRef.current) setError(message);
     } finally {
-      setLoading(false);
+      if (run === runRef.current) setLoading(false);
     }
   }, [depsKey]);
 

@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type PropsWithChildren } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import type { Organization, Profile, UserRole } from '@/lib/types';
@@ -22,6 +22,8 @@ type AuthState = {
   switchOrg: (orgId: string) => Promise<void>;
   /** True until the stored session (and its profile) has been read once. */
   loading: boolean;
+  /** False from sign-in until this user's profile and memberships are read (or failed): role and org mean nothing yet. */
+  profileReady: boolean;
   profileError: string | null;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -45,10 +47,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const latestLoad = useRef(0);
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
+    const load = ++latestLoad.current;
     if (!userId) {
+      setLoadedFor(null);
       setProfile(null);
       setMemberships([]);
       setProfileError(null);
@@ -61,6 +67,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
         .select('org_id, role, hourly_rate_cents, deactivated_at, organization:organizations(*)')
         .eq('user_id', userId),
     ]);
+    // A slower answer for an earlier user or request must not replace a newer one.
+    if (load !== latestLoad.current) return;
+    setLoadedFor(userId);
     const error = profileRes.error ?? membersRes.error;
     if (error) {
       console.error('[auth] loading profile failed', error);
@@ -132,8 +141,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (error) console.error('[auth] sign out failed', error);
   }, []);
 
+  const profileReady = !!session && loadedFor === session.user.id;
+
   return (
-    <AuthContext value={{ session, profile, org, memberships, switchOrg, loading, profileError, refreshProfile, signOut }}>
+    <AuthContext
+      value={{ session, profile, org, memberships, switchOrg, loading, profileReady, profileError, refreshProfile, signOut }}>
       {children}
     </AuthContext>
   );
