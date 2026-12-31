@@ -53,3 +53,22 @@ export async function uploadLogo(orgId: string) {
   if (error) throw new Error(`Upload failed: ${error.message}`);
   return path;
 }
+
+/**
+ * Deletes the logo files a business no longer uses: the replaced or removed one, and any that was uploaded but never saved.
+ * Call it after saving. A failure is logged, not shown: the logo is saved, and the next save tries again.
+ */
+export async function removeUnusedLogos(orgId: string, inUse: string | null) {
+  const bucket = supabase.storage.from(ORG_ASSETS_BUCKET);
+  const { data, error } = await bucket.list(orgId);
+  if (error) {
+    console.error('[org] listing logos failed', error);
+    return;
+  }
+  const unused = data.map((f) => `${orgId}/${f.name}`).filter((path) => path !== inUse);
+  if (!unused.length) return;
+  const { data: removed, error: removeError } = await bucket.remove(unused);
+  if (removeError || removed.length !== unused.length) {
+    console.error('[org] deleting old logos failed', removeError ?? `${removed?.length ?? 0} of ${unused.length} deleted`);
+  }
+}

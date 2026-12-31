@@ -11,7 +11,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { isHexColor } from '@/lib/brand';
-import { bookingLink, logoUrl, uploadLogo } from '@/lib/org';
+import { bookingLink, logoUrl, removeUnusedLogos, uploadLogo } from '@/lib/org';
 import { formatDate } from '@/lib/documents';
 import { formatDay, isValidDate } from '@/lib/format';
 import { formatRate, parseRate } from '@/lib/money';
@@ -263,6 +263,7 @@ function BrandingForm() {
       return;
     }
     setSaved(true);
+    await removeUnusedLogos(org!.id, logo);
     await refreshProfile();
   }
 

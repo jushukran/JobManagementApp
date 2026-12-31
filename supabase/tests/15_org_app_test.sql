@@ -94,6 +94,12 @@ select pg_temp.act_as('cleanerb@test');
 select pg_temp.expect_error($$select public.update_organization('x-org', 'America/Vancouver', null, null, null, null)$$,
                             'a cleaner cannot change the business');
 
+select pg_temp.act_as('ownerb@test');
+begin;
+select public.update_organization(slug, timezone, '', '', '', '') from public.organizations where id = public.current_org();
+select pg_temp.check((select logo_path is null from public.organizations where id = public.current_org()), 'branding saves without a logo');
+rollback;
+
 -- Logos: owner-only writes inside the org's own folder; the bucket is public for reading.
 select pg_temp.act_as('ownerb@test');
 insert into storage.objects (bucket_id, name) values ('org-assets', 'b0000000-0000-4000-8000-000000000000/logo.png');
@@ -103,6 +109,12 @@ select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) valu
 select pg_temp.act_as('cleanerb@test');
 select pg_temp.expect_error($$insert into storage.objects (bucket_id, name) values ('org-assets', 'b0000000-0000-4000-8000-000000000000/y.png')$$,
                             'a cleaner cannot upload a logo');
+-- A file can only be deleted through the Storage API by someone who can see it.
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'org-assets') = 0, 'nor list the logos');
+select pg_temp.act_as('owner@test');
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'org-assets') = 0, 'nor can another business''s owner');
+select pg_temp.act_as('ownerb@test');
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'org-assets') = 1, 'the owner sees their own logo files, to delete them');
 
 -- ───────────────────────── Booking page ─────────────────────────
 
