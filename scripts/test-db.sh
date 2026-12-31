@@ -11,8 +11,10 @@ PORT="${PG_TEST_PORT:-54329}"
 cleanup() { "$PG_BIN/pg_ctl" -D "$WORK/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 
-"$PG_BIN/initdb" -D "$WORK/data" -U postgres --auth=trust >/dev/null
-"$PG_BIN/pg_ctl" -D "$WORK/data" -o "-p $PORT -k $WORK -c listen_addresses=''" -l "$WORK/log" -w start >/dev/null
+"$PG_BIN/initdb" -D "$WORK/data" -U postgres --auth=trust --no-sync >/dev/null
+# The database is thrown away, so nothing needs to survive a crash: skipping disk flushes makes a busy machine's run many times faster.
+FAST="-c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+"$PG_BIN/pg_ctl" -D "$WORK/data" -o "-p $PORT -k $WORK -c listen_addresses='' $FAST" -l "$WORK/log" -w start >/dev/null
 
 PSQL=("$PG_BIN/psql" -h "$WORK" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -X -q)
 
