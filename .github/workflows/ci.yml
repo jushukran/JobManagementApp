@@ -27,6 +27,7 @@ jobs:
       - run: printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
       - run: npx tsc --noEmit
       - run: npx expo lint
+      - run: node scripts/test-session-storage.mts
       - name: Web build compiles
         run: npx expo export -p web --output-dir /tmp/web-check
 

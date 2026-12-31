@@ -83,7 +83,7 @@ fi
 
 TABLES=(profiles clients properties jobs job_assignments job_checklist_items checklist_templates checklist_template_items recurrences
         time_entries job_photos business_settings quotes invoices line_items payments pay_statements
-        contractor_agreements agreement_acceptances booking_requests)
+        contractor_agreements agreement_acceptances booking_requests access_log)
 for t in "${TABLES[@]}"; do
   request GET "/rest/v1/$t?select=*&limit=1"
   if [[ "$STATUS" == 200 && "$BODY" == "[]" ]]; then
@@ -112,6 +112,8 @@ check_rpc() {
 ZERO=00000000-0000-0000-0000-000000000000
 check_rpc check_in "{\"p_job_id\":\"$ZERO\",\"p_lat\":0,\"p_lng\":0,\"p_accuracy_m\":0}"
 check_rpc send_invoice "{\"p_id\":\"$ZERO\"}"
+check_rpc needs_code '{}'
+check_rpc sync_two_step '{}'
 check_rpc record_stripe_payment "{\"p_invoice_id\":\"$ZERO\",\"p_amount_cents\":1,\"p_session_id\":\"x\",\"p_payment_intent\":\"x\"}"
 check_rpc submit_booking_request "{\"p_property_id\":null,\"p_address\":\"x\",\"p_contact_name\":\"x\",\"p_contact_phone\":null,\"p_service\":\"standard\",\"p_frequency\":null,\"p_preferred_date\":null,\"p_time_window\":\"any\",\"p_alternate_date\":null,\"p_message\":null}"
 
