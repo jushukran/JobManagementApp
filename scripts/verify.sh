@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every local check in one command, the same ones CI runs: typecheck, lint, DB tests, web build. They don't depend on
+# Every local check in one command, the same ones CI runs: typecheck, lint, phone session storage, DB tests, web build. They don't depend on
 # each other, so they run side by side; a failed one prints its output.
 # Usage: scripts/verify.sh [--no-db] [--no-build]      Exit code 0 = all passed. Touches nothing live.
 set -euo pipefail
@@ -34,6 +34,7 @@ start() { # name, command...
 }
 start typecheck npx tsc --noEmit
 start lint npx expo lint
+start session-storage node scripts/test-session-storage.mts
 if (( DB )); then start db-tests scripts/test-db.sh; fi
 if (( BUILD )); then start web-build npx expo export -p web --output-dir "$OUT/web"; fi
 wait

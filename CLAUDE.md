@@ -184,6 +184,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - 2026-12-08: Single-tenant (one Supabase project per business). Multi-tenant would need a
   `business_id` on every table and policy.
 - 2026-12-08: Web output `single` (SPA), not `server`: the session lives in AsyncStorage on the client.
+- 2026-12-31: Phones keep the session encrypted (`src/lib/session-storage.ts`: AES-GCM in AsyncStorage, key in the Keychain /
+  Keystore); the first start moves a plain one over. `node scripts/test-session-storage.mts` checks it.
+- 2026-12-31: OTA updates go to phones with the same `expo.version` (`runtimeVersion: appVersion`). Raise the version whenever a
+  package with native code is added (1.1.0: expo-secure-store, expo-crypto), or the update crashes phones that lack it.
 - 2026-12-08: Plain text date/time inputs (YYYY-MM-DD / HH:MM) to avoid a native date-picker dependency in v1.
 
 ## Backlog

@@ -1,8 +1,9 @@
 import 'react-native-url-polyfill/auto';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
+
+import { sessionStorage } from '@/lib/session-storage';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_KEY;
@@ -12,7 +13,7 @@ export const supabaseConfigured = Boolean(url && key);
 // Placeholders keep the module importable so the app can show a setup message instead of crashing.
 export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'missing-key', {
   auth: {
-    storage: AsyncStorage,
+    storage: sessionStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
