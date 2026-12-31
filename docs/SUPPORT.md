@@ -47,4 +47,7 @@ it isn't set up yet. Fill in both files together; the website shows it after the
 | My hours or pay are wrong | Ask the company: the owner can correct hours. |
 | An invoice is wrong | Ask the company that sent it. |
 | How do I delete my account? | Account button, **Delete my account**. It can't be undone, and the business keeps its work records. Owners can't do this in the app: write to support. |
-| I can't sign in | [to fill in] |
+| I can't sign in: forgot the password | On the sign-in page, **Forgot password?**, then the link in the email. It works once and for a limited time; the newest one counts. Saving signs them out everywhere, then they sign in with the new password. |
+| I can't sign in: the reset email doesn't come | Check the spam folder, and that it's the email they signed up with (they can ask their company). The app shows the same answer whether or not an account exists, so don't tell them which it is either. If several people get none, check the auth logs in Supabase. |
+| I can't sign in: "Email not confirmed" | Open the confirmation link sent after signing up. |
+| I can't sign in: lost the phone with the two-step codes | Use a code from the backup authenticator. Without one, follow the internal guide. |

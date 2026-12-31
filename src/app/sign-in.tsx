@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResetRequest } from '@/components/reset-request';
 import { ThemedText } from '@/components/themed-text';
 import { CodeField } from '@/components/two-step';
 import { BrandMark, Button, ErrorText, Field, Segmented } from '@/components/ui';
@@ -10,12 +11,13 @@ import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { endSentence } from '@/lib/org';
+import { MIN_PASSWORD } from '@/lib/password-reset';
 import { supabase } from '@/lib/supabase';
 import { enterCode } from '@/lib/two-step';
 import type { OrgPublic } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
-type Mode = 'sign-in' | 'sign-up';
+type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
 export default function SignIn() {
   const theme = useTheme();
@@ -68,7 +70,13 @@ export default function SignIn() {
     }
   }
 
-  const canSubmit = email.includes('@') && password.length >= 6;
+  const canSubmit = email.includes('@') && password.length >= MIN_PASSWORD;
+
+  function changeMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  }
 
   return (
     <KeyboardAvoidingView
@@ -86,7 +94,15 @@ export default function SignIn() {
             </View>
           </View>
           <Text style={styles.heroTitle}>
-            {needsCode ? 'One more step' : mode === 'sign-in' ? 'Welcome back' : startingBusiness ? 'Start your free trial' : 'Create your account'}
+            {needsCode
+              ? 'One more step'
+              : mode === 'forgot'
+                ? 'Forgot your password?'
+                : mode === 'sign-in'
+                  ? 'Welcome back'
+                  : startingBusiness
+                    ? 'Start your free trial'
+                    : 'Create your account'}
           </Text>
           <Text style={styles.heroBody}>
             {needsCode
@@ -107,6 +123,11 @@ export default function SignIn() {
             ]}>
             {needsCode ? (
               <CodeStep />
+            ) : mode === 'forgot' ? (
+              <>
+                <ResetRequest email={email} onChangeEmail={setEmail} />
+                <Button title="Back to sign in" variant="secondary" onPress={() => changeMode('sign-in')} />
+              </>
             ) : (
               <>
                 <Segmented
@@ -115,11 +136,7 @@ export default function SignIn() {
                     { value: 'sign-up', label: 'Create account' },
                   ]}
                   value={mode}
-                  onChange={(m) => {
-                    setMode(m);
-                    setError(null);
-                    setNotice(null);
-                  }}
+                  onChange={changeMode}
                 />
 
                 {mode === 'sign-up' && (
@@ -141,7 +158,7 @@ export default function SignIn() {
                   secureTextEntry
                   autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
                   textContentType={mode === 'sign-in' ? 'password' : 'newPassword'}
-                  hint={mode === 'sign-up' ? 'At least 6 characters.' : undefined}
+                  hint={mode === 'sign-up' ? `At least ${MIN_PASSWORD} characters.` : undefined}
                   onSubmitEditing={canSubmit ? submit : undefined}
                 />
 
@@ -155,6 +172,9 @@ export default function SignIn() {
                   busy={busy}
                   disabled={!canSubmit}
                 />
+                {mode === 'sign-in' && (
+                  <Button title="Forgot password?" variant="secondary" onPress={() => changeMode('forgot')} />
+                )}
 
                 {mode === 'sign-up' && (
                   <ThemedText type="small" themeColor="textSecondary">

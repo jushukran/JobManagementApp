@@ -20,6 +20,14 @@ export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'mi
   },
 });
 
+/**
+ * A separate client for a password-reset link. Its session lives in memory only and never becomes the app's session, so
+ * a link can't sign anyone in (or skip their two-step code): it can only be used to set the password.
+ */
+export const recoveryClient = createClient(url ?? 'http://localhost:54321', key ?? 'missing-key', {
+  auth: { storageKey: 'password-reset', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
 // Token refresh only runs while the app is foregrounded on native; web manages its own timers.
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', (state) => {

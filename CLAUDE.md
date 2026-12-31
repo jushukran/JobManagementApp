@@ -12,6 +12,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 - App: Expo SDK 58, Expo Router, routes in `src/app/`. Role gating in `src/app/_layout.tsx`
   (`Stack.Protected`) is UX only; access control is RLS.
+- Password reset: `ResetRequest` (sign-in page, and `/reset-password` for a dead link) answers the same whether or not the
+  email has an account. The emailed link opens `src/app/reset-password.tsx` on the web app, also for phone users. It
+  works in `recoveryClient` (memory only), apart from the app session; the person then signs in the normal way.
+  `WEB_APP_URL` in `src/lib/password-reset.ts` = the hosted address.
 - Data: Supabase Postgres. Schema truth = `supabase/migrations/*.sql`; TS mirror in `src/lib/types.ts`
   (hand-written, update together).
 - Writes that need field-level limits or atomicity go through SQL functions: `set_job_status`,

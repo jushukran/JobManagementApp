@@ -67,6 +67,8 @@ function RootNavigator() {
       <Stack.Screen name="b/[slug]" options={{ headerShown: false }} />
       {/* Outside the guards: people who can't sign in need it too. */}
       <Stack.Screen name="help" options={{ title: 'Help', ...detailScreenOptions }} />
+      {/* Where the emailed link lands. Outside the guards: it must open signed out, and signed in as someone else. */}
+      <Stack.Screen name="reset-password" options={{ title: 'New password', ...detailScreenOptions }} />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
