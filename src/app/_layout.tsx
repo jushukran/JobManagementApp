@@ -65,6 +65,8 @@ function RootNavigator() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       {/* Public booking page for an org: /b/<slug>. */}
       <Stack.Screen name="b/[slug]" options={{ headerShown: false }} />
+      {/* Outside the guards: people who can't sign in need it too. */}
+      <Stack.Screen name="help" options={{ title: 'Help', ...detailScreenOptions }} />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>

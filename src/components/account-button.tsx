@@ -205,6 +205,15 @@ export function AccountButton() {
                   }}
                 />
                 <Button
+                  title="Help"
+                  icon="circle-question-mark"
+                  variant="secondary"
+                  onPress={() => {
+                    close();
+                    router.push('/help');
+                  }}
+                />
+                <Button
                   title="Sign out"
                   icon="log-out"
                   variant="secondary"

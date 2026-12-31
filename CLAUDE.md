@@ -40,6 +40,8 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
   Selected/checked/busy needs `aria-*` as well as `accessibilityState` (react-native-web drops the latter).
 - Forms: `useUnsavedGuard(values, ready)` (`src/components/unsaved-guard.tsx`) asks before unsaved input is dropped. Render
   `guard.prompt`, navigate after a save through `guard.leave(...)`, call `guard.saved()` if the form stays open.
+- Help: `/help` (account menu, sign-in screen) sits outside the route guards so signed-out people reach it. The support
+  address and reply time live only in `src/lib/support.ts` (null = "not set up yet"); keep `docs/SUPPORT.md` in step.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
 - Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders` and `auto_close_stale_entries`,
   daily `extend_recurring_jobs` (all orgs, 8 weeks ahead), and a per-minute pg_net call to `send-email` while

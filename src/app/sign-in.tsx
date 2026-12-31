@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -166,6 +166,9 @@ export default function SignIn() {
               </>
             )}
           </View>
+          <View style={styles.help}>
+            <Button title="Help" icon="circle-question-mark" variant="secondary" onPress={() => router.push('/help')} />
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -243,6 +246,7 @@ const styles = StyleSheet.create({
   },
   heroBody: { color: '#C9D8EC', fontSize: 16, lineHeight: 24, width: '100%', maxWidth: 440, alignSelf: 'center' },
   cardWrap: { marginTop: -48, paddingHorizontal: Spacing.three },
+  help: { width: '100%', maxWidth: 440, alignSelf: 'center', marginTop: Spacing.three },
   card: {
     padding: Spacing.four,
     gap: Spacing.three,
