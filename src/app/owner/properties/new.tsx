@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { supabase } from '@/lib/supabase';
 
 export default function NewProperty() {
@@ -11,6 +12,7 @@ export default function NewProperty() {
   const [accessNotes, setAccessNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useUnsavedGuard([label, address, accessNotes]);
 
   async function save() {
     setBusy(true);
@@ -32,7 +34,7 @@ export default function NewProperty() {
       return;
     }
     // Straight on to setting the check-in location.
-    router.replace(`/owner/properties/${data.id}`);
+    guard.leave(() => router.replace(`/owner/properties/${data.id}`));
   }
 
   return (
@@ -42,6 +44,7 @@ export default function NewProperty() {
       <Field label="Access notes" value={accessNotes} onChangeText={setAccessNotes} placeholder="Lockbox code, parking, pets…" multiline />
       <ErrorText>{error}</ErrorText>
       <Button title="Save property" disabled={!address.trim() || !clientId} busy={busy} onPress={save} />
+      {guard.prompt}
     </Screen>
   );
 }

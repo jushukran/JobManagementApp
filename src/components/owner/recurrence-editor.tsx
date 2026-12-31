@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CLEANERS_NEEDED, DURATIONS, fetchJobOptions } from '@/components/owner/job-options';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chips, ConfirmButton, Empty, ErrorText, Field, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { addDays, isValidDate, isValidTime, localDateKey, startOfToday, WEEKDAYS } from '@/lib/format';
 import { centsToInput, parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -88,6 +89,10 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
     setPrice(centsToInput(r.price_cents));
     return r;
   }, [editId]);
+  const guard = useUnsavedGuard(
+    [title, freq, weekday, dayOfMonth, startDate, endDate, time, duration, cleanerId, buddyId, needed, templateId, price],
+    !editId || !!existing.data,
+  );
 
   const propertyId = existing.data?.property_id ?? prefill?.propertyId;
   const dom = Number(dayOfMonth);
@@ -127,6 +132,7 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
     }
     // From here the schedule exists; a retry must not save it twice.
     setSavedId(saved.id);
+    guard.saved();
     const problems: string[] = [];
     // Put the new schedule's jobs on the calendar straight away.
     const { error: genError } = await supabase.rpc('generate_recurring_jobs', {
@@ -154,7 +160,7 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
       setError(`Schedule saved, but ${problems.join(' and ')}.`);
       return;
     }
-    router.back();
+    guard.leave(() => router.back());
   }
 
   async function update() {
@@ -184,6 +190,7 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
     }
     setNotice(`Schedule saved. ${describeChange(data as JobChange)}`);
     await existing.reload();
+    guard.saved();
   }
 
   async function setActive(active: boolean) {
@@ -199,6 +206,7 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
     }
     setNotice(`${active ? 'Resumed' : 'Paused'}. ${describeChange(data as JobChange)}`);
     await existing.reload();
+    guard.saved();
   }
 
   async function remove() {
@@ -215,10 +223,11 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
     const change = data as JobChange;
     // Nothing kept: nothing for the owner to follow up here.
     if (!change.kept) {
-      router.back();
+      guard.leave(() => router.back());
       return;
     }
     setSavedId(editId ?? null);
+    guard.saved();
     setNotice(`Schedule deleted. ${describeChange(change)}`);
   }
 
@@ -350,6 +359,7 @@ export function RecurrenceEditor({ prefill, editId }: { prefill?: RecurrencePref
       ) : (
         <Button title="Save schedule" disabled={!valid || !propertyId} busy={busy === 'save'} onPress={create} />
       )}
+      {guard.prompt}
     </Screen>
   );
 }

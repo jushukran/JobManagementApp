@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, ConfirmButton, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { supabase } from '@/lib/supabase';
 import type { Client } from '@/lib/types';
 import { must, useLoad } from '@/lib/use-load';
@@ -24,6 +25,7 @@ export default function EditClient() {
     setNotes(c.notes ?? '');
     return c;
   }, [id]);
+  const guard = useUnsavedGuard([name, email, phone, notes], !!data);
 
   async function save() {
     setBusy('save');
@@ -38,7 +40,7 @@ export default function EditClient() {
       setError(error.message.includes('clients_email_key') ? 'Another client already uses that email.' : error.message);
       return;
     }
-    router.back();
+    guard.leave(() => router.back());
   }
 
   async function remove() {
@@ -51,7 +53,7 @@ export default function EditClient() {
       setError(error.message);
       return;
     }
-    router.dismissTo('/owner');
+    guard.leave(() => router.dismissTo('/owner'));
   }
 
   if (!data) return <Screen>{loadError ? <ErrorText>{loadError}</ErrorText> : <Loading />}</Screen>;
@@ -87,6 +89,7 @@ export default function EditClient() {
         busy={busy === 'delete'}
         onConfirm={remove}
       />
+      {guard.prompt}
     </Screen>
   );
 }

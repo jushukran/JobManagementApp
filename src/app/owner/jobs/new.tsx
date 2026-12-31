@@ -5,6 +5,7 @@ import { CLEANERS_NEEDED, fetchJobOptions, DURATIONS } from '@/components/owner/
 import { ThemedText } from '@/components/themed-text';
 import { petWarnings } from '@/components/household';
 import { Button, Chips, Empty, ErrorText, Field, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { localDateKey, parseLocalDateTime } from '@/lib/format';
 import { parseMoney } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
@@ -33,6 +34,7 @@ export default function NewJob() {
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useUnsavedGuard([propertyId, title, date, time, duration, cleanerIds, needed, templateId, notes, price]);
 
   const options = useLoad(fetchJobOptions, []);
   const start = parseLocalDateTime(date, time);
@@ -78,12 +80,13 @@ export default function NewJob() {
         console.error('[jobs] closing the booking request failed', closeError);
         setBusy(false);
         setCreatedJobId(jobId as string);
+        guard.saved();
         setError(`Job created, but the request wasn't marked booked: ${closeError.message}. Link the job from the request.`);
         return;
       }
     }
     setBusy(false);
-    router.replace(`/job/${jobId}`);
+    guard.leave(() => router.replace(`/job/${jobId}`));
   }
 
   if (!options.data) {
@@ -170,6 +173,7 @@ export default function NewJob() {
       ) : (
         <Button title="Create job" disabled={!start || !propertyId || priceInvalid} busy={busy} onPress={save} />
       )}
+      {guard.prompt}
     </Screen>
   );
 }

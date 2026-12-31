@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Heading, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { supabase } from '@/lib/supabase';
 
 export default function NewClient() {
@@ -15,6 +16,7 @@ export default function NewClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedClientId, setSavedClientId] = useState<string | null>(null);
+  const guard = useUnsavedGuard([name, email, phone, notes, address, accessNotes]);
 
   async function save() {
     setBusy(true);
@@ -44,13 +46,14 @@ export default function NewClient() {
       if (propError) {
         console.error('[clients] first property create failed', propError);
         setSavedClientId(client.id);
+        guard.saved();
         setError(`Client saved, but the property wasn't: ${propError.message}. Add it from the client page.`);
         setBusy(false);
         return;
       }
     }
     setBusy(false);
-    router.replace(`/owner/clients/${client.id}`);
+    guard.leave(() => router.replace(`/owner/clients/${client.id}`));
   }
 
   return (
@@ -78,6 +81,7 @@ export default function NewClient() {
       <ThemedText type="small" themeColor="textSecondary">
         You can add more properties and schedules on the client page.
       </ThemedText>
+      {guard.prompt}
     </Screen>
   );
 }

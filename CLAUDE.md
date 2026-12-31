@@ -37,6 +37,9 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - UI: brand tokens in `src/constants/theme.ts` (5 Minutes Away Cleaning colours, light/dark), shared components in
   `src/components/ui.tsx`, icons from `@react-native-vector-icons/lucide` (not the deprecated `@expo/vector-icons`).
   Role homes switch content with a state-driven `TabBar`, not router tabs.
+  Selected/checked/busy needs `aria-*` as well as `accessibilityState` (react-native-web drops the latter).
+- Forms: `useUnsavedGuard(values, ready)` (`src/components/unsaved-guard.tsx`) asks before unsaved input is dropped. Render
+  `guard.prompt`, navigate after a save through `guard.leave(...)`, call `guard.saved()` if the form stays open.
 - External: Supabase only. If it's down, the app shows load errors on every screen.
 - Background jobs (pg_cron): photo and chat purges, hourly `enqueue_job_reminders` and `auto_close_stale_entries`,
   daily `extend_recurring_jobs` (all orgs, 8 weeks ahead), and a per-minute pg_net call to `send-email` while
