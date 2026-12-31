@@ -76,6 +76,10 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 
 - Roles are never self-selected: first signup = owner; email matches a client = client; else pending.
   Only the owner changes roles (trigger `guard_profile_role`); owner can't demote themselves.
+- Who is calling is `caller_id()`, never `auth.uid()`: it is null while a session still owes its two-step code
+  (`needs_code()`), so `current_org()`, `my_role()` and every policy answer nothing. Older migrations still show `auth.uid()`:
+  copy a function's body from the database, not from there. `29_two_step_test.sql` tries every table and function as a
+  password-only user; a new function a signed-in user may call must be added to its `calls` list.
 - Cleaners have no direct UPDATE on `jobs`/`job_checklist_items`; only via the RPCs above.
 - Cleaners cannot cancel jobs; only the owner can. Cleaners start jobs only via `check_in`, and may
   complete one only after checking in to it.

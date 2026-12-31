@@ -67,7 +67,7 @@ select pg_temp.check(
          'copy_request_household', 'guard_paid_time_entry', 'guard_profile_role', 'guard_time_entry_delete',
          'handle_new_user', 'profiles_sync_member', 'stamp_time_entry_edit',
          'record_stripe_payment', 'purge_old_job_messages', 'purge_old_job_photos', 'photo_retention_days',
-         'current_org', 'my_role', 'is_owner', 'is_org_member', 'switch_org',
+         'needs_code', 'caller_id', 'current_org', 'my_role', 'is_owner', 'is_org_member', 'switch_org',
          'delete_my_account', 'sync_org_name', 'org_public',
          'create_organization', 'accept_invite', 'my_invites', 'join_org', 'join_member', 'caller_email',
          'set_stripe_account', 'set_stripe_charges_enabled',
