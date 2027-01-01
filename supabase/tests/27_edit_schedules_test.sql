@@ -196,7 +196,7 @@ select pg_temp.expect_error('select public.delete_property((select id from publi
 select pg_temp.expect_error('select public.delete_client((select id from public.clients where name = ''ED Client''))',
   'a client with jobs cannot be deleted', 'This client has 5 jobs%');
 select pg_temp.expect_error('delete from public.properties where address = ''5 Edit Rd''',
-  'a direct delete cannot cascade away a property''s jobs', '%violates foreign key%');
+  'a direct delete cannot cascade away a property''s jobs', '%violates%foreign key constraint%');
 
 insert into public.clients (name, email) values ('ED Empty', 'ed-empty@test'), ('ED Quoted', null), ('ED Portal', 'ed-portal@test');
 insert into public.properties (client_id, label, address)
