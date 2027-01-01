@@ -58,7 +58,7 @@ export function useUnsavedGuard(values: readonly unknown[], ready = true): Guard
   const keep = () => setClosing(null);
   const prompt = (
     <Modal transparent visible={closing !== null && unsaved} animationType="fade" onRequestClose={keep}>
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, { backgroundColor: `rgba(${theme.shade}, 0.35)` }]}>
         <View
           role="alertdialog"
           aria-modal
@@ -84,6 +84,6 @@ export function useUnsavedGuard(values: readonly unknown[], ready = true): Guard
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three, backgroundColor: 'rgba(4, 33, 68, 0.35)' },
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three },
   box: { width: '100%', maxWidth: 360, borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: 12 },
 });

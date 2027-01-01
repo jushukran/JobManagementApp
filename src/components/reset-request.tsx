@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Keyboard } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Notice } from '@/components/ui';
@@ -13,6 +14,8 @@ export function ResetRequest({ email, onChangeEmail }: { email: string; onChange
   const canSend = address.includes('@');
 
   async function send() {
+    // It would cover the answer and "Send again".
+    Keyboard.dismiss();
     setBusy(true);
     setError(null);
     setSentTo(null);

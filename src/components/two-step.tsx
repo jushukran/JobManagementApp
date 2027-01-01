@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Button, Card, ErrorText, Field, Heading, Loading } from '@/components/ui';
+import { AboveKeyboard, Badge, Button, Card, ErrorText, Field, Heading, Loading } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { formatDay } from '@/lib/format';
 import { authenticators, confirmSetup, MAX_AUTHENTICATORS, removeAuthenticator, startSetup, type Setup } from '@/lib/two-step';
@@ -58,7 +58,12 @@ export function TwoStepCard({ onChanged }: { onChanged?: () => void }) {
   const confirm = (digits: string) =>
     run('confirming', async () => {
       if (!setup) return;
-      await confirmSetup(setup.id, digits);
+      try {
+        await confirmSetup(setup.id, digits);
+      } catch (e) {
+        setCode('');
+        throw e;
+      }
       setSetup(null);
       setCode('');
       await reload();
@@ -100,9 +105,11 @@ export function TwoStepCard({ onChanged }: { onChanged?: () => void }) {
           )}
           {setup ? (
             <>
-              <CodeField value={code} onChange={setCode} onDone={confirm} />
-              <ErrorText>{error}</ErrorText>
-              <Button title={on ? 'Add it' : 'Turn on'} busy={busy} disabled={code.length !== 6} onPress={() => confirm(code)} />
+              <AboveKeyboard>
+                <CodeField value={code} onChange={setCode} onDone={confirm} />
+                <ErrorText>{error}</ErrorText>
+                <Button title={on ? 'Add it' : 'Turn on'} busy={busy} disabled={code.length !== 6} onPress={() => confirm(code)} />
+              </AboveKeyboard>
               <Button title="Cancel" variant="secondary" disabled={busy} onPress={cancel} />
             </>
           ) : (

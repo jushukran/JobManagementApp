@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { householdArgs, HouseholdFields, householdLines, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
@@ -405,7 +405,9 @@ function Sheet({
   const theme = useTheme();
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.overlay, { backgroundColor: `rgba(${theme.shade}, 0.4)` }]}>
         {/* Behind the sheet, never around it: a pressable hides everything inside it from screen readers. */}
         <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
@@ -416,7 +418,7 @@ function Sheet({
           {children}
           <Button title="Cancel" variant="secondary" onPress={onClose} />
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -433,7 +435,7 @@ const styles = StyleSheet.create({
   fromClient: { borderRadius: Radius.md, padding: 14, gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   choice: { borderWidth: 1.5, borderRadius: 14, padding: 14 },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(4, 33, 68, 0.4)' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

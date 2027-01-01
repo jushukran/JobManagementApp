@@ -13,6 +13,8 @@ export function useStackOptions(): StackOptions {
     headerTintColor: theme.onHeader,
     headerTitleStyle: { fontWeight: '700' },
     headerShadowVisible: false,
+    // Without it, iOS shows the previous screen's title, or its route name when it has none.
+    headerBackTitle: 'Back',
     contentStyle: { backgroundColor: theme.background },
   };
 }

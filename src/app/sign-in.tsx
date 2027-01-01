@@ -107,11 +107,13 @@ export default function SignIn() {
           <Text style={styles.heroBody}>
             {needsCode
               ? 'Your password was right. Now the code.'
-              : bookingOrg
-                ? `Booking with ${endSentence(bookingOrg.name)}`
-                : startingBusiness
-                  ? 'Create your account, then set up your business in a minute. 14 days free, no card.'
-                  : 'Your cleanings, schedule and payments in one place.'}
+              : mode === 'forgot'
+                ? 'You can choose a new one in a minute.'
+                : bookingOrg
+                  ? `Booking with ${endSentence(bookingOrg.name)}`
+                  : startingBusiness
+                    ? 'Create your account, then set up your business in a minute. 14 days free, no card.'
+                    : 'Your cleanings, schedule and payments in one place.'}
           </Text>
         </View>
 

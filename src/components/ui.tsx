@@ -1,7 +1,9 @@
 import { Lucide } from '@react-native-vector-icons/lucide';
-import { useState, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ComponentProps, type ComponentRef, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -27,25 +29,62 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
   return <Lucide name={name} size={size} color={color ?? theme.text} />;
 }
 
+/** Scrolls the surrounding Screen until the bottom edge of a view is above the keyboard. */
+const RevealContext = createContext<(view: ComponentRef<typeof View> | null) => void>(() => {});
+
 export function Screen({
   children,
   refreshing,
   onRefresh,
 }: PropsWithChildren<{ refreshing?: boolean; onRefresh?: () => void }>) {
   const theme = useTheme();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+
+  function reveal(view: ComponentRef<typeof View> | null) {
+    const keyboard = Platform.OS === 'web' ? undefined : Keyboard.metrics();
+    if (!view || !keyboard) return;
+    view.measureInWindow((_x, y, _width, height) => {
+      const hidden = y + height + Spacing.three - keyboard.screenY;
+      if (hidden > 0) scroller.current?.scrollTo({ y: offset.current + hidden });
+    });
+  }
+
   return (
     <ScrollView
+      ref={scroller}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.screen}
       contentInsetAdjustmentBehavior="automatic"
+      // iOS: room to scroll what is under the keyboard into view.
+      automaticallyAdjustKeyboardInsets
+      scrollEventThrottle={16}
+      onScroll={(e) => {
+        offset.current = e.nativeEvent.contentOffset.y;
+      }}
       keyboardShouldPersistTaps="handled"
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.tint} colors={[theme.primary]} />
         ) : undefined
       }>
-      {children}
+      <RevealContext value={reveal}>{children}</RevealContext>
     </ScrollView>
+  );
+}
+
+/** A field with its error and button, kept above the keyboard together. For a Screen with one field: it follows any keyboard. */
+export function AboveKeyboard({ children }: PropsWithChildren) {
+  const reveal = use(RevealContext);
+  const view = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => reveal(view.current));
+    return () => shown.remove();
+  }, [reveal]);
+  return (
+    <View ref={view} style={styles.aboveKeyboard} onLayout={() => reveal(view.current)}>
+      {children}
+    </View>
   );
 }
 
@@ -427,6 +466,7 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.three },
   heading: { fontSize: 12, lineHeight: 16, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 },
   card: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: 6 },
+  aboveKeyboard: { gap: 6 },
   button: {
     minHeight: 52,
     borderRadius: Radius.pill,
