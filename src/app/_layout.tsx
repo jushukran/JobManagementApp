@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 
 import { accountHeaderRight } from '@/components/account-button';
-import { detailScreenOptions } from '@/components/header-home';
+import { detailScreenOptions, homeScreenOptions } from '@/components/header-home';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useStackOptions } from '@/hooks/use-stack-options';
@@ -62,26 +62,32 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={stackOptions}>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
+      {/* Screens without a header have a title too: iOS lists it when Back is held down. */}
+      <Stack.Screen name="index" options={{ title: 'Home', headerShown: false }} />
       {/* Public booking page for an org: /b/<slug>. */}
-      <Stack.Screen name="b/[slug]" options={{ headerShown: false }} />
+      <Stack.Screen name="b/[slug]" options={{ title: 'Booking', headerShown: false }} />
+      {/* Outside the guards: people who can't sign in need it too. */}
+      <Stack.Screen name="help" options={{ title: 'Help', ...detailScreenOptions }} />
+      {/* Where the emailed link lands. Outside the guards: it must open signed out, and signed in as someone else. */}
+      <Stack.Screen name="reset-password" options={{ title: 'New password', ...detailScreenOptions }} />
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
-        <Stack.Screen name="new-business" options={{ title: 'Start a business', ...detailScreenOptions }} />
+        <Stack.Screen name="new-business" options={{ title: 'Start a business', ...detailScreenOptions, headerRight: accountHeaderRight }} />
+        <Stack.Screen name="security" options={{ title: 'Sign-in and security', ...detailScreenOptions }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session && !hasAccess}>
-        <Stack.Screen name="pending" options={{ title: 'Waiting for access', headerRight: accountHeaderRight }} />
+        <Stack.Screen name="pending" options={{ title: 'Waiting for access', ...homeScreenOptions, headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'owner'}>
-        <Stack.Screen name="owner" options={{ headerShown: false }} />
+        <Stack.Screen name="owner" options={{ title: 'Home', headerShown: false, ...homeScreenOptions }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'cleaner'}>
-        <Stack.Screen name="cleaner" options={{ title: 'My jobs', headerRight: accountHeaderRight }} />
+        <Stack.Screen name="cleaner" options={{ title: 'My jobs', ...homeScreenOptions, headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={role === 'client'}>
-        <Stack.Screen name="client" options={{ title: 'My cleanings', headerRight: accountHeaderRight }} />
+        <Stack.Screen name="client" options={{ title: 'My cleanings', ...homeScreenOptions, headerRight: accountHeaderRight }} />
       </Stack.Protected>
       <Stack.Protected guard={hasAccess}>
         <Stack.Screen name="job/[id]" options={{ title: 'Job', ...detailScreenOptions }} />

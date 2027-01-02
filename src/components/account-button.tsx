@@ -115,16 +115,17 @@ export function AccountButton() {
       </Pressable>
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
-        <Pressable accessibilityLabel="Close account menu" style={styles.overlay} onPress={close}>
-          <Pressable
-            onPress={() => {}}
+        <View style={[styles.overlay, { backgroundColor: `rgba(${theme.shade}, 0.35)` }]}>
+          {/* Behind the menu, never around it: a pressable hides everything inside it from screen readers. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Close account menu" style={StyleSheet.absoluteFill} onPress={close} />
+          <View
             style={[
               styles.sheet,
               {
                 top: insets.top + 56,
                 backgroundColor: theme.surface,
                 borderColor: theme.border,
-                boxShadow: `0 12px 32px rgba(4, 33, 68, 0.25)`,
+                boxShadow: `0 12px 32px rgba(${theme.shade}, 0.25)`,
               },
             ]}>
             <View style={styles.who}>
@@ -187,12 +188,30 @@ export function AccountButton() {
             ) : (
               <>
                 <Button
+                  title="Sign-in and security"
+                  icon="shield-check"
+                  variant="secondary"
+                  onPress={() => {
+                    close();
+                    router.push('/security');
+                  }}
+                />
+                <Button
                   title="Start a new business"
                   icon="plus"
                   variant="secondary"
                   onPress={() => {
                     close();
                     router.push('/new-business');
+                  }}
+                />
+                <Button
+                  title="Help"
+                  icon="circle-question-mark"
+                  variant="secondary"
+                  onPress={() => {
+                    close();
+                    router.push('/help');
                   }}
                 />
                 <Button
@@ -220,8 +239,8 @@ export function AccountButton() {
                 )}
               </>
             )}
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );
@@ -246,7 +265,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 11, fontWeight: 800 },
   pillText: { fontSize: 13, fontWeight: 700 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  overlay: { flex: 1, backgroundColor: 'rgba(4, 33, 68, 0.35)' },
+  overlay: { flex: 1 },
   sheet: {
     position: 'absolute',
     right: 12,

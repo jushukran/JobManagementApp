@@ -13,6 +13,8 @@ export function useStackOptions(): StackOptions {
     headerTintColor: theme.onHeader,
     headerTitleStyle: { fontWeight: '700' },
     headerShadowVisible: false,
+    // iOS: the button says "Back", and holding it lists the pages by their titles. A headerBackTitle would replace those.
+    headerBackButtonDisplayMode: 'generic',
     contentStyle: { backgroundColor: theme.background },
   };
 }

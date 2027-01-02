@@ -18,6 +18,9 @@ begin
     coalesce((select id::text from auth.users where email = p_email), ''), false);
 end $$;
 
+-- The business's day. The server's own (current_date, UTC in CI and live) is already tomorrow in the evening.
+create function pg_temp.today() returns date language sql stable as $$ select (now() at time zone 'America/Toronto')::date $$;
+
 create function pg_temp.jobs_of(p_title text) returns bigint language sql as $$
   select count(*) from public.jobs j join public.recurrences r on r.id = j.recurrence_id where r.title = p_title
 $$;
@@ -42,7 +45,7 @@ insert into public.properties (client_id, label, address) select id, 'Home', '4 
 -- Org #1: weekly with a cleaner and checklist; one whose default cleaner is deactivated; one paused.
 insert into public.recurrences (property_id, title, freq, weekday, start_date, start_time, duration_min,
                                 checklist_template_id, default_cleaner_id, active)
-select p.id, v.t, 'weekly', 2, current_date - 30, '09:00', 120,
+select p.id, v.t, 'weekly', 2, pg_temp.today() - 30, '09:00', 120,
        (select id from public.checklist_templates where name = 'RC list'),
        (select id from public.profiles where email = v.who), v.is_on
   from public.properties p,
@@ -64,7 +67,7 @@ insert into public.properties (org_id, client_id, label, address)
 select org_id, id, 'Home', name || ' address' from public.clients where name in ('RC Van Client', 'RC Lapsed Client');
 insert into public.recurrences (org_id, property_id, title, freq, weekday, start_date, start_time, duration_min,
                                 default_cleaner_id)
-select p.org_id, p.id, v.t, 'weekly', 4, current_date - 30, '09:00', 90,
+select p.org_id, p.id, v.t, 'weekly', 4, pg_temp.today() - 30, '09:00', 90,
        case when v.t = 'RC-van' then (select id from public.profiles where email = 'rc-v@test') end
   from public.properties p join (values ('RC Van Client address', 'RC-van'), ('RC Lapsed Client address', 'RC-lapsed'))
        v(a, t) on v.a = p.address;
@@ -82,7 +85,7 @@ create temp table rc_run as select public.extend_recurring_jobs() as n;
 
 -- Tuesdays from today through today + 56 days: 8 or 9 depending on today's weekday.
 select pg_temp.check(pg_temp.jobs_of('RC-weekly') =
-  (select count(*) from generate_series(current_date, current_date + 56, interval '1 day') d
+  (select count(*) from generate_series(pg_temp.today(), pg_temp.today() + 56, interval '1 day') d
     where extract(dow from d) = 2),
   'a weekly schedule is filled 8 weeks ahead');
 select pg_temp.check((select n from rc_run) >= pg_temp.jobs_of('RC-weekly') + pg_temp.jobs_of('RC-gone')
@@ -125,7 +128,7 @@ select pg_temp.check(public.extend_recurring_jobs() = 0, 'a second run adds noth
 -- The owner's twin finds nothing left to add in org #1 (same occurrences, same horizon).
 set role authenticated;
 select pg_temp.act_as('owner@test');
-select pg_temp.check(public.generate_recurring_jobs(current_date + 56) = 0,
+select pg_temp.check(public.generate_recurring_jobs(pg_temp.today() + 56) = 0,
   'after the cron run, the owner''s Fill next 8 weeks adds nothing');
 reset role;
 select pg_temp.act_as('');

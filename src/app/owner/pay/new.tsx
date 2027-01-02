@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, Empty, ErrorText, Field, Heading, Loading, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { Spacing } from '@/constants/theme';
 import { addDays, isValidDate, localDateKey } from '@/lib/format';
 import { displayName } from '@/lib/jobs';
@@ -37,6 +38,7 @@ export default function NewPayStatement() {
   const [preview, setPreview] = useState<PayPreview | null>(null);
   const [busy, setBusy] = useState<'preview' | 'create' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const guard = useUnsavedGuard([cleanerId, from, to, notes]);
 
   const cleaners = useLoad(
     async () =>
@@ -79,7 +81,7 @@ export default function NewPayStatement() {
       setError(error.message);
       return;
     }
-    router.replace(`/pay/${data as string}`);
+    guard.leave(() => router.replace(`/pay/${data as string}`));
   }
 
   if (!cleaners.data) {
@@ -158,6 +160,7 @@ export default function NewPayStatement() {
         busy={busy === 'create'}
         onPress={create}
       />
+      {guard.prompt}
     </Screen>
   );
 }

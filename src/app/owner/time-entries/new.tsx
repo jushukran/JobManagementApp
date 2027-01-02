@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chips, ErrorText, Field, Heading, Loading, Notice, Screen } from '@/components/ui';
+import { useUnsavedGuard } from '@/components/unsaved-guard';
 import { Spacing } from '@/constants/theme';
 import { formatDay, formatTime, localDateKey, parseLocalDateTime } from '@/lib/format';
 import { displayName } from '@/lib/jobs';
@@ -48,6 +49,7 @@ export default function AddTimeEntry() {
     if (assigned.length === 1) setCleanerId(assigned[0].id);
     return { job, assigned };
   }, [jobId]);
+  const guard = useUnsavedGuard([cleanerId, inDate, inTime, outDate, outTime, reason], !!data);
 
   const inAt = parseLocalDateTime(inDate, inTime);
   const outAt = parseLocalDateTime(outDate, outTime);
@@ -73,7 +75,7 @@ export default function AddTimeEntry() {
       setError(error.message);
       return;
     }
-    router.back();
+    guard.leave(() => router.back());
   }
 
   if (!data) {
@@ -140,6 +142,7 @@ export default function AddTimeEntry() {
       />
       <ErrorText>{error}</ErrorText>
       <Button title="Add time" disabled={!canSave} busy={busy} onPress={save} />
+      {guard.prompt}
     </Screen>
   );
 }

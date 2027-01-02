@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { householdArgs, HouseholdFields, householdLines, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, Icon, Notice, type IconName } from '@/components/ui';
+import { AboveKeyboard, Button, Card, ErrorText, Field, Icon, KeyboardScroll, Notice, type IconName } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { JobListRow } from '@/lib/jobs';
@@ -371,6 +372,7 @@ export function ReportProblem({ jobId }: { jobId: string }) {
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
+              aria-checked={selected}
               onPress={() => setKind(o.value)}
               style={[
                 styles.choice,
@@ -380,9 +382,11 @@ export function ReportProblem({ jobId }: { jobId: string }) {
             </Pressable>
           );
         })}
-        <Field label="Details (optional)" value={note} onChangeText={setNote} placeholder="A few words" />
-        <ErrorText>{error}</ErrorText>
-        <Button title="Send to office" icon="send" disabled={!kind} busy={busy} onPress={send} />
+        <AboveKeyboard gap={Spacing.two}>
+          <Field label="Details (optional)" value={note} onChangeText={setNote} placeholder="A few words" />
+          <ErrorText>{error}</ErrorText>
+          <Button title="Send to office" icon="send" disabled={!kind} busy={busy} onPress={send} />
+        </AboveKeyboard>
       </Sheet>
     </View>
   );
@@ -390,6 +394,7 @@ export function ReportProblem({ jobId }: { jobId: string }) {
 
 // ───────────────────────── Bottom sheet ─────────────────────────
 
+/** As tall as its content, but never up to the clock: a strip to tap stays free above it, and the part under the title scrolls. */
 function Sheet({
   visible,
   onClose,
@@ -402,18 +407,25 @@ function Sheet({
   children: ReactNode;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={styles.overlay} onPress={onClose}>
-        <Pressable onPress={() => {}} style={[styles.sheet, { backgroundColor: theme.surface }]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.overlay, { paddingTop: insets.top + Spacing.five, backgroundColor: `rgba(${theme.shade}, 0.4)` }]}>
+        {/* Behind the sheet, never around it: a pressable hides everything inside it from screen readers. */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
           <View style={[styles.grabber, { backgroundColor: theme.border }]} />
           <ThemedText type="smallBold" style={styles.title}>
             {title}
           </ThemedText>
-          {children}
-          <Button title="Cancel" variant="secondary" onPress={onClose} />
-        </Pressable>
-      </Pressable>
+          <KeyboardScroll style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} alwaysBounceVertical={false}>
+            {children}
+            <Button title="Cancel" variant="secondary" onPress={onClose} />
+          </KeyboardScroll>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -430,16 +442,19 @@ const styles = StyleSheet.create({
   fromClient: { borderRadius: Radius.md, padding: 14, gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
   choice: { borderWidth: 1.5, borderRadius: 14, padding: 14 },
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(4, 33, 68, 0.4)' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: Spacing.four,
-    paddingBottom: Spacing.five,
+    paddingBottom: 0,
     gap: Spacing.two,
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
+    flexShrink: 1,
   },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetContent: { gap: Spacing.two, paddingBottom: Spacing.five },
   grabber: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: Spacing.two },
 });

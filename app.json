@@ -2,7 +2,7 @@
   "expo": {
     "name": "JobOps",
     "slug": "cleanops",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cleanops",
@@ -60,7 +60,13 @@
           "microphonePermission": false
         }
       ],
-      "@react-native-vector-icons/lucide"
+      "@react-native-vector-icons/lucide",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

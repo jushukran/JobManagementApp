@@ -261,6 +261,7 @@ export default function JobDetail() {
           key={item.id}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: item.done, disabled: !canTick }}
+          aria-checked={item.done}
           disabled={!canTick || busy !== null}
           onPress={() =>
             run(`item:${item.id}`, () =>

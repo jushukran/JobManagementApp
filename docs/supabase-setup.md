@@ -65,6 +65,10 @@ When the editor offers to enable RLS on `supabase_migrations.schema_migrations`,
   customers; you can turn it off briefly while testing.
 - **Authentication → URL Configuration → Site URL**: where confirmation links send people. Use
   `http://localhost:8081` while testing; change it to your hosted web address later.
+- **Authentication → URL Configuration → Redirect URLs**: add `<your web address>/reset-password`, where the
+  "Forgot password" email leads (also from the phone apps). Without it the link opens the Site URL instead.
+- **Authentication → Emails → SMTP Settings**: set up your own email sender before real customers. Supabase's built-in
+  one is for testing: it sends only a few emails an hour, and only to members of your Supabase organization.
 
 ## 5. Create your owner account first
 

@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,7 +11,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { isHexColor } from '@/lib/brand';
-import { bookingLink, logoUrl, uploadLogo } from '@/lib/org';
+import { bookingLink, logoUrl, removeUnusedLogos, uploadLogo } from '@/lib/org';
 import { formatDate } from '@/lib/documents';
 import { formatDay, isValidDate } from '@/lib/format';
 import { formatRate, parseRate } from '@/lib/money';
@@ -34,6 +35,8 @@ export function SettingsTab() {
       <BusinessForm />
       <BrandingForm />
       <Agreement />
+      <Heading>Sign-in and security</Heading>
+      <Button title="Two-step sign-in and access log" icon="shield-check" variant="secondary" onPress={() => router.push('/security')} />
       <Button title="Sign out" variant="secondary" onPress={signOut} />
     </Screen>
   );
@@ -260,6 +263,7 @@ function BrandingForm() {
       return;
     }
     setSaved(true);
+    await removeUnusedLogos(org!.id, logo);
     await refreshProfile();
   }
 

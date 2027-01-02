@@ -30,6 +30,9 @@ export const detailScreenOptions =
     ? { headerLeft: (p: Props) => <HeaderBackOrHome {...p} /> }
     : { headerLeft: (p: Props) => (p.canGoBack ? null : <HeaderBackOrHome {...p} />), headerBackVisible: true };
 
+/** A role's home: the only thing behind it is `/`, which leads straight back here. */
+export const homeScreenOptions = { headerBackVisible: false, headerLeft: () => null, gestureEnabled: false };
+
 const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 12 },
   label: { fontSize: 16, fontWeight: 600 },

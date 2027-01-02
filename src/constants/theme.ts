@@ -3,6 +3,7 @@
  * after sign-in (src/lib/brand.ts; org #1 carries the 5 Minutes Away navy/blue/yellow as data).
  * `primary` fills buttons (white text on it); `tint` is for accent text and icons on the page background,
  * so in dark mode it is lighter than `primary`. The `*Soft` colours are badge/notice backgrounds.
+ * `shade` dims the page behind a menu or sheet: red, green and blue only, for `rgba(${theme.shade}, 0.35)`.
  */
 
 import '@/global.css';
@@ -45,6 +46,7 @@ export const Colors = {
     warning: '#A86200',
     warningSoft: '#FFF0D4',
     shadow: 'rgba(14, 34, 38, 0.08)',
+    shade: '4, 33, 68',
   },
   dark: {
     text: '#E8F2F0',
@@ -71,6 +73,7 @@ export const Colors = {
     warning: '#FFB84D',
     warningSoft: '#3A2A0C',
     shadow: 'rgba(0, 0, 0, 0)',
+    shade: '2, 12, 13',
   },
 } as const;
 

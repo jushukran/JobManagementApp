@@ -1,22 +1,28 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResetRequest } from '@/components/reset-request';
 import { ThemedText } from '@/components/themed-text';
+import { CodeField } from '@/components/two-step';
 import { BrandMark, Button, ErrorText, Field, Segmented } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth';
 import { endSentence } from '@/lib/org';
+import { MIN_PASSWORD } from '@/lib/password-reset';
 import { supabase } from '@/lib/supabase';
+import { enterCode } from '@/lib/two-step';
 import type { OrgPublic } from '@/lib/types';
 import { useLoad } from '@/lib/use-load';
 
-type Mode = 'sign-in' | 'sign-up';
+type Mode = 'sign-in' | 'sign-up' | 'forgot';
 
 export default function SignIn() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { needsCode } = useAuth();
   // Arriving from a booking page (/b/<slug>): a new account joins that business.
   const params = useLocalSearchParams<{ org?: string; mode?: string; intent?: string }>();
   // From the landing page's "Start free trial": after sign-in the app goes straight to creating the business.
@@ -64,7 +70,13 @@ export default function SignIn() {
     }
   }
 
-  const canSubmit = email.includes('@') && password.length >= 6;
+  const canSubmit = email.includes('@') && password.length >= MIN_PASSWORD;
+
+  function changeMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  }
 
   return (
     <KeyboardAvoidingView
@@ -82,14 +94,26 @@ export default function SignIn() {
             </View>
           </View>
           <Text style={styles.heroTitle}>
-            {mode === 'sign-in' ? 'Welcome back' : startingBusiness ? 'Start your free trial' : 'Create your account'}
+            {needsCode
+              ? 'One more step'
+              : mode === 'forgot'
+                ? 'Forgot your password?'
+                : mode === 'sign-in'
+                  ? 'Welcome back'
+                  : startingBusiness
+                    ? 'Start your free trial'
+                    : 'Create your account'}
           </Text>
           <Text style={styles.heroBody}>
-            {bookingOrg
-              ? `Booking with ${endSentence(bookingOrg.name)}`
-              : startingBusiness
-                ? 'Create your account, then set up your business in a minute. 14 days free, no card.'
-                : 'Your cleanings, schedule and payments in one place.'}
+            {needsCode
+              ? 'Your password was right. Now the code.'
+              : mode === 'forgot'
+                ? 'You can choose a new one in a minute.'
+                : bookingOrg
+                  ? `Booking with ${endSentence(bookingOrg.name)}`
+                  : startingBusiness
+                    ? 'Create your account, then set up your business in a minute. 14 days free, no card.'
+                    : 'Your cleanings, schedule and payments in one place.'}
           </Text>
         </View>
 
@@ -99,64 +123,111 @@ export default function SignIn() {
               styles.card,
               { backgroundColor: theme.surface, borderColor: theme.border, boxShadow: `0 8px 24px ${theme.shadow}` },
             ]}>
-            <Segmented
-              options={[
-                { value: 'sign-in', label: 'Sign in' },
-                { value: 'sign-up', label: 'Create account' },
-              ]}
-              value={mode}
-              onChange={(m) => {
-                setMode(m);
-                setError(null);
-                setNotice(null);
-              }}
-            />
+            {needsCode ? (
+              <CodeStep />
+            ) : mode === 'forgot' ? (
+              <>
+                <ResetRequest email={email} onChangeEmail={setEmail} />
+                <Button title="Back to sign in" variant="secondary" onPress={() => changeMode('sign-in')} />
+              </>
+            ) : (
+              <>
+                <Segmented
+                  options={[
+                    { value: 'sign-in', label: 'Sign in' },
+                    { value: 'sign-up', label: 'Create account' },
+                  ]}
+                  value={mode}
+                  onChange={changeMode}
+                />
 
-            {mode === 'sign-up' && (
-              <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" />
+                {mode === 'sign-up' && (
+                  <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" textContentType="name" />
+                )}
+                <Field
+                  label="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                />
+                <Field
+                  label="Password"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
+                  textContentType={mode === 'sign-in' ? 'password' : 'newPassword'}
+                  hint={mode === 'sign-up' ? `At least ${MIN_PASSWORD} characters.` : undefined}
+                  onSubmitEditing={canSubmit ? submit : undefined}
+                />
+
+                <ErrorText>{error}</ErrorText>
+                {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
+
+                <Button
+                  title={mode === 'sign-in' ? 'Sign in' : 'Create account'}
+                  icon={mode === 'sign-in' ? 'arrow-right' : undefined}
+                  onPress={submit}
+                  busy={busy}
+                  disabled={!canSubmit}
+                />
+                {mode === 'sign-in' && (
+                  <Button title="Forgot password?" variant="secondary" onPress={() => changeMode('forgot')} />
+                )}
+
+                {mode === 'sign-up' && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Existing clients: use the email your cleaning company has on file and you&apos;ll see your bookings
+                    right away. New customers: sign up and request a cleaning or quote. Cleaners: the owner will give you
+                    access after you sign up.
+                  </ThemedText>
+                )}
+              </>
             )}
-            <Field
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              autoComplete="email"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-            />
-            <Field
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-              textContentType={mode === 'sign-in' ? 'password' : 'newPassword'}
-              hint={mode === 'sign-up' ? 'At least 6 characters.' : undefined}
-              onSubmitEditing={canSubmit ? submit : undefined}
-            />
-
-            <ErrorText>{error}</ErrorText>
-            {notice ? <ThemedText type="small">{notice}</ThemedText> : null}
-
-            <Button
-              title={mode === 'sign-in' ? 'Sign in' : 'Create account'}
-              icon={mode === 'sign-in' ? 'arrow-right' : undefined}
-              onPress={submit}
-              busy={busy}
-              disabled={!canSubmit}
-            />
-
-            {mode === 'sign-up' && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Existing clients: use the email your cleaning company has on file and you&apos;ll see your bookings
-                right away. New customers: sign up and request a cleaning or quote. Cleaners: the owner will give you
-                access after you sign up.
-              </ThemedText>
-            )}
+          </View>
+          <View style={styles.help}>
+            <Button title="Help" icon="circle-question-mark" variant="secondary" onPress={() => router.push('/help')} />
           </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** The second step, for whoever turned it on. The database shows this session nothing until the code is right. */
+function CodeStep() {
+  const { signOut } = useAuth();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(digits: string) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await enterCode(digits);
+    } catch (e) {
+      console.error('[sign-in] the code was not accepted', e);
+      setError(e instanceof Error ? e.message : String(e));
+      setCode('');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <CodeField value={code} onChange={setCode} onDone={submit} />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Continue" icon="arrow-right" onPress={() => submit(code)} busy={busy} disabled={code.length !== 6} />
+      <Button title="Use another account" variant="secondary" disabled={busy} onPress={signOut} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Lost your phone? A code from your backup authenticator works here too.
+      </ThemedText>
+    </>
   );
 }
 
@@ -197,6 +268,7 @@ const styles = StyleSheet.create({
   },
   heroBody: { color: '#C9D8EC', fontSize: 16, lineHeight: 24, width: '100%', maxWidth: 440, alignSelf: 'center' },
   cardWrap: { marginTop: -48, paddingHorizontal: Spacing.three },
+  help: { width: '100%', maxWidth: 440, alignSelf: 'center', marginTop: Spacing.three },
   card: {
     padding: Spacing.four,
     gap: Spacing.three,
