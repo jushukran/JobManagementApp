@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  type ScrollViewProps,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
@@ -29,15 +30,11 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
   return <Lucide name={name} size={size} color={color ?? theme.text} />;
 }
 
-/** Scrolls the surrounding Screen until the bottom edge of a view is above the keyboard. */
+/** Scrolls the surrounding KeyboardScroll until the bottom edge of a view is above the keyboard. */
 const RevealContext = createContext<(view: ComponentRef<typeof View> | null) => void>(() => {});
 
-export function Screen({
-  children,
-  refreshing,
-  onRefresh,
-}: PropsWithChildren<{ refreshing?: boolean; onRefresh?: () => void }>) {
-  const theme = useTheme();
+/** A scroll view that an AboveKeyboard inside it can move: every Screen, and the sheets. */
+export function KeyboardScroll({ children, ...props }: ScrollViewProps) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
 
@@ -52,29 +49,43 @@ export function Screen({
 
   return (
     <ScrollView
+      {...props}
       ref={scroller}
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.screen}
-      contentInsetAdjustmentBehavior="automatic"
-      // iOS: room to scroll what is under the keyboard into view.
-      automaticallyAdjustKeyboardInsets
       scrollEventThrottle={16}
       onScroll={(e) => {
         offset.current = e.nativeEvent.contentOffset.y;
       }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.tint} colors={[theme.primary]} />
-        ) : undefined
-      }>
+      keyboardShouldPersistTaps="handled">
       <RevealContext value={reveal}>{children}</RevealContext>
     </ScrollView>
   );
 }
 
-/** A field with its error and button, kept above the keyboard together. For a Screen with one field: it follows any keyboard. */
-export function AboveKeyboard({ children }: PropsWithChildren) {
+export function Screen({
+  children,
+  refreshing,
+  onRefresh,
+}: PropsWithChildren<{ refreshing?: boolean; onRefresh?: () => void }>) {
+  const theme = useTheme();
+  return (
+    <KeyboardScroll
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={styles.screen}
+      contentInsetAdjustmentBehavior="automatic"
+      // iOS: room to scroll what is under the keyboard into view.
+      automaticallyAdjustKeyboardInsets
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.tint} colors={[theme.primary]} />
+        ) : undefined
+      }>
+      {children}
+    </KeyboardScroll>
+  );
+}
+
+/** A field with its error and button, kept above the keyboard together. For a Screen or sheet with one field: it follows any keyboard. */
+export function AboveKeyboard({ children, gap = 6 }: PropsWithChildren<{ gap?: number }>) {
   const reveal = use(RevealContext);
   const view = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
@@ -82,7 +93,7 @@ export function AboveKeyboard({ children }: PropsWithChildren) {
     return () => shown.remove();
   }, [reveal]);
   return (
-    <View ref={view} style={styles.aboveKeyboard} onLayout={() => reveal(view.current)}>
+    <View ref={view} style={{ gap }} onLayout={() => reveal(view.current)}>
       {children}
     </View>
   );
@@ -466,7 +477,6 @@ const styles = StyleSheet.create({
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Spacing.three },
   heading: { fontSize: 12, lineHeight: 16, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.8 },
   card: { borderRadius: Radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.three, gap: 6 },
-  aboveKeyboard: { gap: 6 },
   button: {
     minHeight: 52,
     borderRadius: Radius.pill,

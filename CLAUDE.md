@@ -45,7 +45,7 @@ properties, cleaners work them from their phones, clients see their bookings. Ex
 - Forms: `useUnsavedGuard(values, ready)` (`src/components/unsaved-guard.tsx`) asks before unsaved input is dropped. Render
   `guard.prompt`, navigate after a save through `guard.leave(...)`, call `guard.saved()` if the form stays open.
 - Keyboard: put a field with its error and button in `AboveKeyboard` (`ui.tsx`) when the button must stay visible; iOS itself only
-  brings the field into view. A new screen without a header still needs a `title`: iOS lists it when Back is held down.
+  brings the field into view. It works inside a `Screen` or a `KeyboardScroll` (the sheets in `job-guide.tsx`). A new screen without a header still needs a `title`: iOS lists it when Back is held down.
 - Help: `/help` (account menu, sign-in screen) sits outside the route guards so signed-out people reach it. The support
   address and reply time live only in `src/lib/support.ts` (null = "not set up yet"); keep `docs/SUPPORT.md` in step.
 - External: Supabase only. If it's down, the app shows load errors on every screen.

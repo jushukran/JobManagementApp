@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { householdArgs, HouseholdFields, householdLines, pickHousehold } from '@/components/household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, Icon, Notice, type IconName } from '@/components/ui';
+import { AboveKeyboard, Button, Card, ErrorText, Field, Icon, KeyboardScroll, Notice, type IconName } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { JobListRow } from '@/lib/jobs';
@@ -381,9 +382,11 @@ export function ReportProblem({ jobId }: { jobId: string }) {
             </Pressable>
           );
         })}
-        <Field label="Details (optional)" value={note} onChangeText={setNote} placeholder="A few words" />
-        <ErrorText>{error}</ErrorText>
-        <Button title="Send to office" icon="send" disabled={!kind} busy={busy} onPress={send} />
+        <AboveKeyboard gap={Spacing.two}>
+          <Field label="Details (optional)" value={note} onChangeText={setNote} placeholder="A few words" />
+          <ErrorText>{error}</ErrorText>
+          <Button title="Send to office" icon="send" disabled={!kind} busy={busy} onPress={send} />
+        </AboveKeyboard>
       </Sheet>
     </View>
   );
@@ -391,6 +394,7 @@ export function ReportProblem({ jobId }: { jobId: string }) {
 
 // ───────────────────────── Bottom sheet ─────────────────────────
 
+/** As tall as its content, but never up to the clock: a strip to tap stays free above it, and the part under the title scrolls. */
 function Sheet({
   visible,
   onClose,
@@ -403,11 +407,12 @@ function Sheet({
   children: ReactNode;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[styles.overlay, { backgroundColor: `rgba(${theme.shade}, 0.4)` }]}>
+        style={[styles.overlay, { paddingTop: insets.top + Spacing.five, backgroundColor: `rgba(${theme.shade}, 0.4)` }]}>
         {/* Behind the sheet, never around it: a pressable hides everything inside it from screen readers. */}
         <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: theme.surface }]}>
@@ -415,8 +420,10 @@ function Sheet({
           <ThemedText type="smallBold" style={styles.title}>
             {title}
           </ThemedText>
-          {children}
-          <Button title="Cancel" variant="secondary" onPress={onClose} />
+          <KeyboardScroll style={styles.sheetScroll} contentContainerStyle={styles.sheetContent} alwaysBounceVertical={false}>
+            {children}
+            <Button title="Cancel" variant="secondary" onPress={onClose} />
+          </KeyboardScroll>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -440,11 +447,14 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: Spacing.four,
-    paddingBottom: Spacing.five,
+    paddingBottom: 0,
     gap: Spacing.two,
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',
+    flexShrink: 1,
   },
+  sheetScroll: { flexGrow: 0, flexShrink: 1 },
+  sheetContent: { gap: Spacing.two, paddingBottom: Spacing.five },
   grabber: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: Spacing.two },
 });
